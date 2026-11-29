@@ -5,17 +5,17 @@
     "full_pool": 1280,
     "canon_pool": 60,
     "fuente": "results/*.csv del VSRG-DanEstimation-Benchmark; canon segun la submission publicada",
-    "updated": "2026-11-19"
+    "updated": "2026-11-29"
   },
   "high": {
     "ISOR": {
       "valid": 1114,
-      "mae": 0.1776,
-      "rmse": 0.2682,
-      "exact": 71.54,
-      "close": 94.97,
-      "moderate": 4.31,
-      "miss": 0.72
+      "mae": 0.1655,
+      "rmse": 0.2446,
+      "exact": 72.8,
+      "close": 96.41,
+      "moderate": 3.05,
+      "miss": 0.54
     },
     "Koishi": {
       "valid": 1096,
@@ -93,12 +93,12 @@
   "full": {
     "ISOR": {
       "valid": 1280,
-      "mae": 0.2047,
-      "rmse": 0.3107,
-      "exact": 67.27,
-      "close": 91.95,
-      "moderate": 6.64,
-      "miss": 1.41
+      "mae": 0.195,
+      "rmse": 0.2949,
+      "exact": 68.12,
+      "close": 92.89,
+      "moderate": 5.78,
+      "miss": 1.33
     },
     "Koishi": {
       "valid": 1106,
@@ -226,10 +226,10 @@
   },
   "stacks": {
     "ISOR": [
-      71.54,
-      23.43,
-      4.31,
-      0.72
+      72.8,
+      23.61,
+      3.05,
+      0.54
     ],
     "Koishi": [
       71.53,
@@ -265,105 +265,105 @@
   "h2h": {
     "Koishi": {
       "n": 1106,
-      "mae_isor": 0.1741,
+      "mae_isor": 0.1617,
       "mae_opp": 0.154,
-      "wins": 508,
-      "losses": 561,
-      "ties": 37
+      "wins": 532,
+      "losses": 542,
+      "ties": 32
     },
     "XDC1": {
       "n": 1144,
-      "mae_isor": 0.1793,
+      "mae_isor": 0.1674,
       "mae_opp": 0.1803,
-      "wins": 548,
-      "losses": 546,
-      "ties": 50
+      "wins": 574,
+      "losses": 525,
+      "ties": 45
     },
     "Mixed": {
       "n": 1262,
-      "mae_isor": 0.1962,
+      "mae_isor": 0.1864,
       "mae_opp": 0.2075,
-      "wins": 637,
-      "losses": 581,
-      "ties": 44
+      "wins": 682,
+      "losses": 543,
+      "ties": 37
     },
     "ROXY": {
       "n": 1119,
-      "mae_isor": 0.1764,
+      "mae_isor": 0.1656,
       "mae_opp": 0.2093,
-      "wins": 622,
-      "losses": 456,
-      "ties": 41
+      "wins": 666,
+      "losses": 411,
+      "ties": 42
     },
     "Azusa": {
       "n": 1260,
-      "mae_isor": 0.196,
+      "mae_isor": 0.1862,
       "mae_opp": 0.2555,
-      "wins": 726,
-      "losses": 484,
-      "ties": 50
+      "wins": 747,
+      "losses": 466,
+      "ties": 47
     },
     "Daniel": {
       "n": 1140,
-      "mae_isor": 0.1791,
+      "mae_isor": 0.1679,
       "mae_opp": 0.4216,
-      "wins": 916,
-      "losses": 214,
-      "ties": 10
+      "wins": 934,
+      "losses": 194,
+      "ties": 12
     },
     "Sunny": {
       "n": 1262,
-      "mae_isor": 0.1962,
+      "mae_isor": 0.1864,
       "mae_opp": 0.5563,
-      "wins": 974,
-      "losses": 276,
-      "ties": 12
+      "wins": 977,
+      "losses": 279,
+      "ties": 6
     },
     "Companella": {
       "n": 1262,
-      "mae_isor": 0.1962,
+      "mae_isor": 0.1864,
       "mae_opp": 0.4276,
-      "wins": 907,
-      "losses": 332,
-      "ties": 23
+      "wins": 924,
+      "losses": 314,
+      "ties": 24
     }
   },
   "patterns": {
     "jack": {
       "valid": 364,
-      "mae": 0.176,
-      "rmse": 0.2746,
-      "exact": 72.25,
-      "close": 95.33,
-      "moderate": 3.3,
-      "miss": 1.37
+      "mae": 0.1679,
+      "rmse": 0.2667,
+      "exact": 75.0,
+      "close": 96.7,
+      "moderate": 2.2,
+      "miss": 1.1
     },
     "speed": {
       "valid": 247,
-      "mae": 0.1858,
-      "rmse": 0.2488,
-      "exact": 68.42,
-      "close": 94.33,
-      "moderate": 5.67,
+      "mae": 0.1761,
+      "rmse": 0.239,
+      "exact": 65.59,
+      "close": 95.95,
+      "moderate": 4.05,
       "miss": 0.0
     },
     "stamina": {
       "valid": 283,
-      "mae": 0.1498,
-      "rmse": 0.2124,
-      "exact": 78.09,
-      "close": 97.17,
-      "moderate": 2.47,
+      "mae": 0.1379,
+      "rmse": 0.2019,
+      "exact": 80.92,
+      "close": 97.88,
+      "moderate": 1.77,
       "miss": 0.35
     },
     "tech": {
       "valid": 208,
-      "mae": 0.2055,
-      "rmse": 0.3375,
-      "exact": 66.83,
-      "close": 91.83,
-      "moderate": 7.21,
-      "miss": 0.96
+      "mae": 0.1797,
+      "rmse": 0.2592,
+      "exact": 69.23,
+      "close": 94.23,
+      "moderate": 5.29,
+      "miss": 0.48
     }
   }
 }
