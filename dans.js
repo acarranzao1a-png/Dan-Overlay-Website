@@ -1,0 +1,27 @@
+/* Names, sublevels and colours of the dans. Shared by the landing page and the ISOR test page. */
+window.DAN = (() => {
+  'use strict';
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  // Colours sampled from the Reform letters and the overlay's own skins
+  const T = {
+    0: { a: '#c9d0da', b: '#5f6b7d', base: '#101217', g: '#f4f6f9, #8f9bab' },
+    11: { l: 'α', n: 'Alpha', a: '#ff8560', b: '#5f50dc', base: '#130f1e', g: '#7d54d6, #e5484d 42%, #ff9a4d 72%, #ffd84d' },
+    12: { l: 'β', n: 'Beta', a: '#ffd84f', b: '#f07f2e', base: '#17120a', g: '#ff9247, #ffe851' },
+    13: { l: 'γ', n: 'Gamma', a: '#57e6b7', b: '#4a63ff', base: '#0a1416', g: '#ff2d55, #8a2be2 26%, #2b6bff 48%, #57e6b7 76%, #58c04f' },
+    14: { l: 'δ', n: 'Delta', a: '#fea54b', b: '#9a63b4', base: '#160f17', g: '#fea54b, #c77b5e 45%, #8a5aa6' },
+    15: { l: 'ε', n: 'Epsilon', a: '#ff7aa5', b: '#6fa3d8', base: '#190c16', g: '#fdf0d8, #e8346c 34%, #a33a94 58%, #8fc0e6 82%, #fdf5e4' },
+    16: { l: 'ζ', n: 'Zeta', a: '#79dbf6', b: '#fc937c', base: '#0b131b', g: '#fc937c, #c9a6cf 48%, #79dbf6' },
+    17: { l: 'η', n: 'Eta', a: '#ff5a4c', b: '#a3160f', base: '#190a0a', g: '#ff7a64, #c01c14' },
+    18: { l: 'θ', n: 'Theta', a: '#f8434b', b: '#7c0508', base: '#140506', g: '#ff5a4f, #a00a0d' },
+    19: { l: 'ι', n: 'Iota', a: '#ff3d3d', b: '#4d0606', base: '#0e0405', g: '#ff3a30, #8a0a0a' },
+    20: { l: 'κ', n: 'Kappa', a: '#eef6f6', b: '#8d9aa0', base: '#0d0e10', g: '#ffffff, #b9fbfd 40%, #9aa0a6 70%, #fcfdd7' },
+  };
+  const SUB = ['Low', 'Mid-Low', 'Mid', 'Mid-High', 'High'];
+  const pal = t => T[t] || T[0];
+  // Below 1 the app still says 1st dan, Low
+  const tierOf = dp => Math.max(1, Math.floor(dp + 1e-9));
+  const subOf = dp => clamp(Math.ceil(Math.round((dp - tierOf(dp)) * 100) / 20 - 1e-9) - 1, 0, 4);
+  const ordinal = n => n + (['th', 'st', 'nd', 'rd'][n % 10 < 4 && (n < 11 || n > 13) ? n % 10 : 0] || 'th');
+  const nameOf = t => (T[t] && t ? T[t].n : ordinal(t) + ' dan');
+  return { T, SUB, pal, tierOf, subOf, ordinal, nameOf };
+})();

@@ -48,6 +48,29 @@ window.BENCHMARK_DELTA_DATA = {
       "close_pct": 97.99
     }
   },
+  "XDC1": {
+    "counts": [
+      2,
+      17,
+      31,
+      131,
+      384,
+      362,
+      138,
+      26,
+      7,
+      4
+    ],
+    "n": 1102,
+    "mae": 0.1717,
+    "bias": -0.009,
+    "published": {
+      "n": 1102,
+      "mae": 0.1717,
+      "exact_pct": 67.97,
+      "close_pct": 95.74
+    }
+  },
   "Roxy": {
     "counts": [
       13,
@@ -144,6 +167,8 @@ window.BENCHMARK_DELTA_DATA = {
 window.BENCHMARK_PATTERN_DATA = {
   "jack": {
     "ISOR": 0.1679,
+    "Koishi": 0.1458,
+    "XDC1": 0.1592,
     "Roxy": 0.1961,
     "Mixed": 0.1586,
     "Azusa": 0.2156,
@@ -151,6 +176,8 @@ window.BENCHMARK_PATTERN_DATA = {
   },
   "speed": {
     "ISOR": 0.1761,
+    "Koishi": 0.1583,
+    "XDC1": 0.1827,
     "Roxy": 0.2129,
     "Mixed": 0.1896,
     "Azusa": 0.2568,
@@ -158,6 +185,8 @@ window.BENCHMARK_PATTERN_DATA = {
   },
   "stamina": {
     "ISOR": 0.1379,
+    "Koishi": 0.1354,
+    "XDC1": 0.1537,
     "Roxy": 0.1713,
     "Mixed": 0.1465,
     "Azusa": 0.1773,
@@ -165,6 +194,8 @@ window.BENCHMARK_PATTERN_DATA = {
   },
   "tech": {
     "ISOR": 0.1797,
+    "Koishi": 0.1735,
+    "XDC1": 0.1917,
     "Roxy": 0.2138,
     "Mixed": 0.1875,
     "Azusa": 0.2209,
