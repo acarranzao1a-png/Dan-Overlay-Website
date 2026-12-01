@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
   <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
@@ -74,16 +74,18 @@
       </div>
 
       <div class="stage" id="stage">
-        <div class="ov" id="ov">
+        <div class="ov hud" id="ov">
+          <div class="tape" aria-hidden="true"><ol id="tape"></ol></div>
+          <div class="hud-r">
           <div class="ov-top">
             <p class="ov-num" aria-hidden="true"><span class="dg" data-d="1">1</span><span class="dg" data-d="4">4</span><span
                 class="ov-dec">.<span class="dg" data-d="8">8</span><span class="dg" data-d="9">9</span></span></p>
-            <img class="ov-let" id="ov-let" src="images/dan/delta.webp" alt="" width="176" height="176">
           </div>
           <p class="ov-tier" id="ov-tier" data-t="Delta">Delta</p>
           <p class="ov-sub"><span class="ticks" id="ov-ticks" ><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><b
               id="ov-sub">High</b></p>
           <p class="sr" id="ov-live" aria-live="off">14.89, Delta High</p>
+          </div>
           <div class="ov-map">
             <p><b id="ov-title">Crescent Moon Island</b> <span id="ov-by">[Kuro] by Shoegazer</span></p>
             <p class="ov-kind" id="ov-kind">stream tech, 189 BPM</p>
@@ -1304,9 +1306,9 @@ regardless of map detection.</li>
   <dialog class="lb" id="lb" aria-label="Full-size chart"><img alt=""><button type="button" aria-label="Close">Close</button></dialog>
   <div class="tip" id="tip" role="status" hidden></div>
 
-  <script src="dans.js?v=16" defer></script>
-  <script src="maps.js?v=16" defer></script>
-  <script src="script.js?v=16" defer></script>
+  <script src="dans.js?v=17" defer></script>
+  <script src="maps.js?v=17" defer></script>
+  <script src="script.js?v=17" defer></script>
 </body>
 
 </html>

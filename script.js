@@ -78,10 +78,10 @@
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       const x = s.left - h.left, y = s.top - h.top;
       G = wide
-        ? { cx: x + s.width * .225, jy: y + s.height - 92, hy: -H * .3, lw: clamp(s.width * .136, 74, 112), k: .3, far: 7.4 }
+        ? { cx: W / 2, jy: y + s.height - 92, hy: (y + s.height) * .02, lw: clamp(W * .068, 72, 116), k: .3, far: 7.4 }
         : { cx: x + s.width / 2, jy: y + s.height - 88, hy: y + 30, lw: clamp(s.width * .215, 66, 132), k: .34, far: 8 };
-      G.wide = wide; G.top = Math.max(0, y - 40);
-      G.veil = c.createLinearGradient(0, 20, 0, 130); G.veil.addColorStop(0, 'rgba(0,0,0,.92)'); G.veil.addColorStop(1, 'rgba(0,0,0,0)');
+      G.wide = wide; G.near = wide ? -.6 : -.4; G.top = Math.max(0, y - 40);
+      G.cut = y + s.height * .2; G.veil = c.createLinearGradient(0, y - 6, 0, G.cut); G.veil.addColorStop(0, 'rgba(0,0,0,1)'); G.veil.addColorStop(1, 'rgba(0,0,0,0)');
       vxT = vx = G.cx;
       draw();
     }
@@ -97,12 +97,12 @@
       if (!G) return;
       const { far, lw, jy } = G, at = t => (t - song) / LOOK * far;
       c.clearRect(0, 0, W, H);
-      quad(0, 4, -.4, far); c.fillStyle = fade(H, py(far), [6, 4, 8], .78); c.fill();
+      quad(0, 4, G.near, far); c.fillStyle = fade(H, py(far), [6, 4, 8], .78); c.fill();
       for (let l = 0; l < 4; l++) if (light[l] > .01) { quad(l, l + 1, 0, far * .7); c.fillStyle = fade(jy, py(far * .7), A, .55 * light[l]); c.fill(); }
       c.lineWidth = 1.5;
       for (let l = 0; l <= 4; l++) {
         c.strokeStyle = fade(H, py(far), l % 4 ? ink : A, l % 4 ? .2 : .7);
-        c.beginPath(); c.moveTo(px(l, -.4), py(-.4)); c.lineTo(px(l, far), py(far)); c.stroke();
+        c.beginPath(); c.moveTo(px(l, G.near), py(G.near)); c.lineTo(px(l, far), py(far)); c.stroke();
       }
       if (map) {
         const [o, b] = map.b;
@@ -147,8 +147,8 @@
           c.fillRect(x + Math.cos(a) * v * q - 3, jy - Math.abs(Math.sin(a)) * v * 1.5 * q - 2, 7, 4);
         }
       }
-      // The notes come out from under the header instead of crossing its links
-      if (G.wide) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = G.veil; c.fillRect(0, 0, W, 130); c.globalCompositeOperation = 'source-over'; }
+      // The notes come out from under the title instead of crossing it
+      if (G.wide) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = G.veil; c.fillRect(0, 0, W, G.cut); c.globalCompositeOperation = 'source-over'; }
     }
 
     function hit(l, s) {
@@ -206,7 +206,7 @@
       if (!fine.matches || calm.matches || !G.wide) return;
       const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
       vxT = G.cx - x * 90; wake();
-      ov.style.transform = `translate3d(${x * 16}px, ${y * 12}px, 0) rotateY(${x * 7}deg) rotateX(${-y * 6}deg)`;
+      ov.style.transform = `translate3d(${x * 14}px, ${y * 10}px, 0)`;
     });
     hero.addEventListener('pointerleave', () => { vxT = G.cx; ov.style.transform = ''; wake(); });
     hero.addEventListener('pointerdown', e => {
@@ -237,6 +237,13 @@
       s.style.setProperty('--d', d.dataset.d); s.style.setProperty('--dl', i * 55 + 'ms');
       d.textContent = ''; d.append(s); return d;
     });
+    // The tape: all twenty dans on a strip that slides behind a fixed needle, like an altimeter
+    const tape = $('#tape');
+    for (let k = 20; k; k--) {
+      const li = el('li'); li.dataset.t = k;
+      if (k > 10) { const i = el('img'); i.src = `images/dan/${T[k].n.toLowerCase()}.webp`; i.alt = ''; i.width = i.height = 176; li.append(i); } else li.append(el('b', '', k));
+      tape.append(li);
+    }
     $$('#ov-ticks i').forEach((i, k) => i.style.setProperty('--k', k));
     picks.forEach((b, k) => b.style.setProperty('--k', k));
     const RATES = MAPS.length ? MAPS[0].r.map(r => r[0]) : [1], home = RATES.indexOf(1.1);
@@ -253,9 +260,8 @@
       box.style.setProperty('--g', `linear-gradient(90deg,${danPal(tier).g})`);
       $('#ov-sub').textContent = SUB[sub];
       $$('#ov-ticks i').forEach((i, k) => i.classList.toggle('f', k <= sub));
-      const img = $('#ov-let');
-      img.style.visibility = tier > 10 ? '' : 'hidden';
-      if (tier > 10) img.src = `images/dan/${T[tier].n.toLowerCase()}.webp`;
+      tape.style.setProperty('--v', clamp(dp, .5, 20.99));
+      [...tape.children].forEach(n => n.classList.toggle('on', +n.dataset.t === tier));
       $('#ov-title').textContent = m.t; $('#ov-by').textContent = `[${m.v}] by ${m.m}`;
       $('#ov-kind').textContent = `${m.s && m.s !== 'Unsigned' ? m.s : m.p}, ${Math.round(m.bpm * rate)} BPM`;
       // Players: the benchmark's human rating, where there is one for this rate
@@ -430,7 +436,7 @@
     const near = new IntersectionObserver(es => {
       if (!es.some(e => e.isIntersecting)) return;
       near.disconnect();
-      Promise.all([load('skins.js?v=16'), load('skins-live.js?v=16')]).then(() => {
+      Promise.all([load('skins.js?v=17'), load('skins-live.js?v=17')]).then(() => {
         view = window.DanSkins.mount(stage, () => calm.matches);
         if (data) view.feed(data);
         view.run(seen); go(cur);
@@ -730,7 +736,7 @@
       if (!e.isIntersecting) return;
       soon.unobserve(e.target);
       const box = e.target;
-      Promise.all([load('benchmark-charts.js?v=16'), load('benchmark-data.js?v=16')]).then(() => window.DanCharts[box.id](box, kit));
+      Promise.all([load('benchmark-charts.js?v=17'), load('benchmark-data.js?v=17')]).then(() => window.DanCharts[box.id](box, kit));
     }), { rootMargin: '700px 0px' });
     $$('.plot').forEach(p => soon.observe(p));
   })();
