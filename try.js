@@ -1,136 +1,330 @@
-/* Put ISOR to the test. The engine (isor-engine.js) runs in a worker, so the page never freezes and no file leaves the browser. */
+/* Put ISOR to the test. The engine (isor-engine.js) runs in a worker, so the page never freezes and no file leaves the browser.
+   try-files.js reads what is dropped, try-player.js plays it; this file puts both on screen and asks the engine. */
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
-  const { T, SUB, pal, danPal, tierOf, subOf, nameOf } = window.DAN;
+  const { T, SUB, pal, danPal, tierOf, subOf, nameOf, files: F } = window.DAN;
   const PY = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
   const RATES = Array.from({ length: 17 }, (_, i) => Math.round((.7 + i * .05) * 100) / 100);
   const SKILLS = [['stream', 'Stream'], ['jumpstream', 'Jumpstream'], ['handstream', 'Handstream'], ['stamina', 'Stamina'], ['jackspeed', 'Jackspeed'], ['chordjack', 'Chordjack'], ['technical', 'Technical']];
   const STEPS = ['Downloading Python for the browser', 'Downloading numpy', 'Waking ISOR up'];
-  const WHY = { not_mania: 'This is not an osu!mania map.', domain_rejected: 'The engine rejects this map: it is outside what it can read.', no_result: 'The engine gave no result for this map.' };
+  const WHY = { not_mania: 'This is not an osu!mania map.', domain_rejected: 'The engine rejects this map: it is outside what it can read.', no_result: 'The engine gave no result for this map.', empty: 'This chart has no notes.' };
+  const KIND = { pack: 'Etterna pack', osupack: 'osu! pack', set: 'osu! mapset', song: 'Etterna song', folder: 'osu! folder' };
+  // Above this many charts, the engine only reads what you scroll to
+  const EAGER = 120;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+  const many = (n, one, more = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : more}`;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 1080px)');
+  const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
-  let worker = null, ready = null, maps = [], cur = null, rate = 1, jobs = [], busy = null, n = 0;
+  let worker = null, ready = null, up = false, groups = [], maps = [], cur = null, rate = 1, jobs = [], busy = null, taking = 0;
   const say = (text, k) => { $('#say').textContent = text; $('#state').classList.toggle('on', k != null); if (k != null) $('#tk').style.setProperty('--n', k); };
+  const back = window.DAN.backdrop(pal(0), []);
 
   /* ---------- The engine ---------- */
   const script = src => new Promise((ok, no) => { const s = el('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s); });
-  const added = {};
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=15');
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=18');
       const E = window.ISOR_ENGINE;
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
         worker.onerror = e => no(new Error(e.message));
         worker.onmessage = ({ data: d }) => {
           if (d.type === 'step') say(STEPS[d.at], 2 + d.at);
-          else if (d.type === 'ready') { say('Ready.', 5); ok(); }
+          else if (d.type === 'ready') ok();
           else if (d.type === 'fail' && d.for === 'boot') no(new Error(d.text));
-          else if (d.type === 'added') added[d.key](d.maps);
           else if (d.type === 'reading') done(d, d.out);
-          else if (d.type === 'fail' && d.for === 'add') added[d.key]([]);
-          else if (d.type === 'fail') done(d, { error: 'no_result' });
+          else if (d.type === 'fail' && d.for === 'read') done(d, { error: 'no_result' });
         };
         worker.postMessage({ type: 'boot', py: PY, eng: { glue: E.glue, wasm: E.wasm, zip: E.zip } });
       });
-      window.ISOR_ENGINE = { loaded: true };
-    })().catch(e => {
+      window.ISOR_ENGINE = { loaded: true, ...E };
+      return true;
+    })().catch(() => {
       ready = null; worker?.terminate();
-      say('The engine could not start. It needs a connection to cdn.jsdelivr.net the first time: check it and drop the map again.');
-      throw e;
+      say('The engine could not start. It needs a connection to cdn.jsdelivr.net the first time: check it and drop the map again. The preview works without it.');
+      return false;
     });
   }
 
   // One reading at a time; what is on screen goes first, and a rate nobody is looking at any more is skipped
   function want(m, r, first) {
-    if (m.r[r] || (busy && busy.m === m && busy.r === r) || jobs.some(j => j.m === m && j.r === r)) return;
+    if (m.r[r] || (busy && busy.m === m && busy.r === r)) return;
+    const k = jobs.findIndex(j => j.m === m && j.r === r);
+    if (k >= 0) { if (!first) return; jobs.splice(k, 1); }
     jobs[first ? 'unshift' : 'push']({ m, r, first }); next();
   }
-  function next() {
-    if (busy || !ready) return;
-    jobs = jobs.filter(j => !j.first || (j.m === cur && j.r === rate) || j.r === 1);
-    busy = jobs.shift() || null;
-    if (!busy) { say(maps.length > 1 ? `${maps.length} maps read.` : 'Done.', 5); return; }
-    const { m, r } = busy; m.row.classList.add('busy');
-    if (m === cur) $('#ov').classList.add('busy');
-    say(`Reading ${m.title}${r === 1 ? '' : ` at ${r}×`}`, 2);
-    worker.postMessage({ type: 'read', id: m.id, rate: r });
+  const sent = new Set();
+  async function next() {
+    if (busy || !up) return;
+    jobs = jobs.filter(j => maps.includes(j.m) && (!j.first || (j.m === cur && j.r === rate) || j.r === 1));
+    const job = busy = jobs.shift() || null;
+    progress();
+    if (!job) return;
+    const { m, r } = job; m.row?.classList.add('busy');
+    if (!sent.has(m.id)) {
+      sent.add(m.id);
+      try { const data = await (await m.file.blob()).arrayBuffer(); worker.postMessage({ type: 'file', id: m.id, data }, [data]); }
+      catch { sent.delete(m.id); done({ id: m.id, index: m.index, rate: r }, { error: 'no_result' }); return; }
+    }
+    worker.postMessage({ type: 'read', id: m.id, index: m.index, rate: r });
+  }
+  function progress() {
+    const n = maps.filter(m => m.r[1]).length;
+    if (busy) say(`Reading ${busy.m.group.kind === 'osupack' ? busy.m.version : busy.m.title}${busy.r === 1 ? '' : ` at ${busy.r}×`}${maps.length > 1 && busy.r === 1 ? ` (${Math.min(n + 1, maps.length)} of ${maps.length})` : ''}`, 5 * n / Math.max(1, maps.length));
+    else if (up && maps.length) say(n < maps.length ? `${n} of ${many(maps.length, 'map')} read; the rest are read as you scroll to them.` : maps.length > 1 ? `${many(n, 'map')} read.` : 'Read.', 5);
   }
   function done(d, out) {
-    const m = maps.find(q => q.id === d.id); busy = null;
-    if (m) { m.r[d.rate] = out; m.row.classList.remove('busy'); if (d.rate === 1) row(m); if (m === cur && d.rate === rate) show(); }
+    const m = busy && busy.m.id === d.id && busy.m.index === d.index ? busy.m : null; busy = null;
+    if (m && maps.includes(m)) { m.r[d.rate] = out; m.row?.classList.remove('busy'); if (d.rate === 1) { row(m); if (cur && m.group === cur.group) dots(); } if (m === cur && (d.rate === rate || out.error)) show(); }
     next();
   }
 
   /* ---------- Files ---------- */
-  async function take(files) {
-    const ok = [...files].filter(f => /\.(osu|osz)$/i.test(f.name));
-    if (!ok.length) { say('Only .osu and .osz files.'); return; }
-    try { await boot(); } catch { return; }
-    for (const f of ok) {
-      const key = ++n, data = await f.arrayBuffer();
-      const list = await new Promise(r => { added[key] = r; worker.postMessage({ type: 'add', key, name: f.name, data }, [data]); });
-      if (!list.length) say(`${f.name} could not be opened.`);
-      for (const m of list) {
-        m.r = {}; maps.push(m);
-        m.row = el('li'); const b = el('button'); b.type = 'button';
-        m.ico = el('span', 'try-i', '…');
-        const tx = el('span', 'try-x'); tx.append(el('b', '', m.title), el('small', '', `[${m.version}]${m.mapper ? ' by ' + m.mapper : ''}`));
-        m.num = el('em', '', '');
-        b.append(m.ico, tx, m.num); b.addEventListener('click', () => { pick(m); if (innerWidth <= 860) $('#ov').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); m.row.append(b); $('#list').append(m.row);
-        if (!cur) pick(m); else want(m, 1);
-      }
-    }
+  async function take(source) {
+    const me = ++taking;
+    let list, L;
+    try { say('Looking inside'); list = await source; } catch { say('The browser did not let this page open it. Use "Choose a folder" instead.'); return; }
+    try { L = await F.library(list, t => me === taking && say(t)); } catch { say('Something in there could not be read.'); return; }
+    if (me !== taking) return;
+    if (!L.groups.length) { say(L.lost.length ? `${L.lost[0]} could not be opened.` : 'There are no 4K .sm or .ssc charts, nor .osu maps, in there.'); return; }
+    const first = !groups.length, fresh = L.groups.flatMap(g => g.charts);
+    groups.push(...L.groups); maps = groups.flatMap(g => g.charts);
+    for (const m of fresh) if (!m.count) m.r[1] = { error: 'empty' }; else if (m.kind === 'osu' && !m.mania) m.r[1] = { error: 'not_mania' };
+    document.body.classList.add('has');
+    $('#deck').hidden = $('#acts').hidden = false;
+    wheel();
+    pick(fresh.find(m => !m.r[1]) || fresh[0]);
+    if (first) scrollTo({ top: 0, behavior: 'instant' });
+    if (!up) { if (!await boot()) return; up = true; }
+    if (maps.length <= EAGER) for (const m of fresh) if (!m.r[1]) want(m, 1);
+    if (!busy) next();
+    if (L.cut) say(`Too many maps: the first 600 were taken, ${L.cut} were left out.`);
   }
-  function row(m) {
-    const o = m.r[1]; if (!o) return;
-    if (o.error) { m.ico.textContent = '×'; m.num.textContent = 'not read'; return; }
-    const t = tierOf(o.dp);
-    if (o.name) m.ico.textContent = m.keys + 'K';
-    else if (t > 10) { const i = el('img'); i.src = `images/dan/${T[t].n.toLowerCase()}.webp`; i.alt = T[t].n; i.width = i.height = 40; m.ico.replaceChildren(i); } else m.ico.textContent = t;
-    m.num.textContent = o.dp.toFixed(2);
-  }
-  function pick(m) {
-    cur = m;
-    for (const q of maps) q.row.firstChild.setAttribute('aria-pressed', q === m);
-    $('#rate').hidden = false;
-    show();
+  function clear() {
+    ++taking; groups = []; maps = []; jobs = []; cur = packed = null; play.clear();
+    document.body.classList.remove('has');
+    for (const id of ['deck', 'acts', 'more', 'meta', 'pack']) $('#' + id).hidden = true;
+    $('#list').replaceChildren(); $('#find').value = ''; pictures(null); tint(0);
+    say('Cleared.'); $('#dir').focus({ preventScroll: true });
   }
 
-  /* ---------- The reading ---------- */
-  const tints = [document.body];
-  function tint(t) {
-    const p = pal(t);
-    for (const e of tints) { e.style.setProperty('--a', p.a); e.style.setProperty('--b', p.b); e.style.setProperty('--base', p.base); e.style.setProperty('--g', `linear-gradient(90deg,${p.g})`); }
-    document.documentElement.style.backgroundColor = p.base;
-    $('meta[name="theme-color"]').content = p.base;
+  /* ---------- The wheel ---------- */
+  let order = 'file';
+  const thumbs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const x = e.target._; thumbs.unobserve(e.target);
+    if (x.art) thumb(x.art, x.cv);
+    if (x.m && maps.length > EAGER && !x.m.r[1]) want(x.m, 1);
+  }), { root: $('#list'), rootMargin: '160px' });
+  async function thumb(f, cv) {
+    try {
+      const b = await createImageBitmap(await F.typed(f)), k = Math.max(360 / b.width, 141 / b.height); cv.width = 360; cv.height = 141;
+      const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, (360 - b.width * k) / 2, (141 - b.height * k) / 2, b.width * k, b.height * k); b.close(); cv.classList.add('on');
+    } catch { /* not an image the browser knows */ }
   }
+  function wheel() {
+    const q = $('#find').value.trim().toLowerCase(), out = [];
+    thumbs.disconnect();
+    const hit = m => !q || [m.title, m.subtitle, m.artist, m.mapper, m.version].some(s => s && s.toLowerCase().includes(q));
+    const head = (cls, t, s, art) => { const li = el('li', cls); if (art) { const cv = el('canvas', 'w-a'); li.append(cv); li._ = { art, cv }; thumbs.observe(li); } li.append(el('b', '', t)); if (s) li.append(el('small', '', s)); return li; };
+    const make = (m, sub) => {
+      const li = el('li', sub ? 'w-c' : ''), b = el('button'); b.type = 'button'; li._ = { m };
+      if (!sub && m.song.art) { const cv = el('canvas', 'w-a'); b.append(cv); li._.art = m.song.art; li._.cv = cv; }
+      m.row = li; m.ico = el('span', 'w-i', ''); m.num = el('em', '', '');
+      const tx = el('span', 'w-x'), pk = m.group.kind === 'osupack' && m.title === m.group.name;
+      tx.append(el('b', '', sub || pk ? m.version || m.title : m.title), el('small', '', sub ? `by ${m.mapper || 'unknown'}` : pk ? m.artist : [m.artist, m.version].filter(Boolean).join(', ')));
+      b.append(tx, m.num, m.ico); b.setAttribute('aria-pressed', m === cur);
+      b.addEventListener('click', () => { pick(m, true); if (narrow.matches) $('#stage').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); });
+      li.append(b); thumbs.observe(li); row(m); return li;
+    };
+    for (const m of maps) m.row = null;
+    if (order === 'dan') out.push(...maps.filter(hit).sort((a, b) => (b.r[1]?.dp ?? -1) - (a.r[1]?.dp ?? -1)).map(m => make(m)));
+    else for (const g of groups) {
+      const songs = g.songs.map(s => [s, s.charts.filter(hit)]).filter(x => x[1].length);
+      if (!songs.length) continue;
+      if (groups.length > 1) out.push(head('w-g', g.name, KIND[g.kind]));
+      for (const [s, cs] of songs) if (s.charts.length > 1) out.push(head('w-s', s.title, s.artist, s.art), ...cs.map(m => make(m, true))); else out.push(make(cs[0]));
+    }
+    if (!out.length) out.push(el('li', 'w-0', 'No map matches that.'));
+    $('#list').replaceChildren(...out);
+    $('#wheel-h').hidden = maps.length < 6; $('#deck').classList.toggle('solo', maps.length < 2);
+  }
+  function row(m) {
+    const o = m.r[1]; if (!m.row || !o) return;
+    if (o.error) { m.num.textContent = o.error === 'empty' ? 'no notes' : 'not read'; m.row.classList.add('off'); return; }
+    const t = tierOf(o.dp);
+    if (o.name) m.ico.textContent = m.keys + 'K';
+    else if (t > 10) { const i = el('img'); i.src = `images/dan/${T[t].n.toLowerCase()}.webp`; i.alt = T[t].n; i.width = i.height = 34; m.ico.replaceChildren(i); } else m.ico.textContent = t;
+    m.num.textContent = o.dp.toFixed(2);
+  }
+
+  /* ---------- What was loaded: a pack, a mapset or one map ---------- */
+  let packed = null, packUrl = '';
+  function pack(g) {
+    if (packed !== g) {
+      packed = g;
+      const img = $('#pack-b'), cv = $('#pack-c'), one = g.songs.length === 1, who = [...new Set(g.charts.map(c => c.mapper).filter(Boolean))];
+      $('#pack').hidden = false;
+      $('#pack-k').textContent = KIND[g.kind]; $('#pack-n').textContent = g.name; $('#pack-n').classList.toggle('long', g.name.length > 24);
+      $('#pack-s').textContent = [one ? many(g.charts.length, 'difficulty', 'difficulties') : many(g.songs.length, 'song'), one || g.charts.length === g.songs.length ? '' : many(g.charts.length, 'chart'), who.length ? `by ${who.slice(0, 3).join(', ')}${who.length > 3 ? ` and ${who.length - 3} more` : ''}` : ''].filter(Boolean).join(', ');
+      img.hidden = cv.hidden = true;
+      if (packUrl) { URL.revokeObjectURL(packUrl); packUrl = ''; }
+      if (g.banner) F.typed(g.banner).then(b => { if (packed === g) { img.src = packUrl = URL.createObjectURL(b); img.hidden = false; } }, () => { });
+      // osu! has no pack banner: its maps' backgrounds, cut in slices
+      else if (!one) slices(g, cv);
+    }
+    dots();
+  }
+  async function slices(g, cv) {
+    const arts = [...new Set(g.songs.map(s => s.art).filter(Boolean))], N = Math.min(6, arts.length), W = 720, H = 282, w = W / N, k2 = 22;
+    if (!N) return;
+    cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    for (let i = 0; i < N; i++) {
+      try {
+        const b = await createImageBitmap(await F.typed(arts[Math.floor(i * arts.length / N)])); if (packed !== g) return b.close();
+        const l = i ? i * w + 2 : -99, r = i < N - 1 ? (i + 1) * w - 2 : W + 99, k = Math.max((w + k2 * 2) / b.width, H / b.height);
+        c.save(); c.beginPath(); c.moveTo(l + k2, 0); c.lineTo(r + k2, 0); c.lineTo(r - k2, H); c.lineTo(l - k2, H); c.clip();
+        c.drawImage(b, (i + .5) * w - b.width * k / 2, (H - b.height * k) / 2, b.width * k, b.height * k); c.restore(); b.close();
+      } catch { /* skip it */ }
+    }
+    if (packed === g) cv.hidden = false;
+  }
+  function dots() {
+    const g = packed; if (!g) return;
+    const L = g.charts.filter(m => m.r[1] && !m.r[1].error && !m.r[1].name), box = $('#dots');
+    box.hidden = g.charts.length < 4 || L.length < 2; if (box.hidden) return;
+    const ds = L.map(m => m.r[1].dp), lo = Math.max(1, Math.floor(Math.min(...ds))), hi = Math.max(lo + 1, Math.floor(Math.max(...ds)) + 1), bins = {}, cols = 46;
+    $('#dots-p').replaceChildren(...L.map(m => {
+      const b = Math.round((Math.max(lo, m.r[1].dp) - lo) / (hi - lo) * cols), k = bins[b] = (bins[b] || 0) + 1, d = el('i', m === cur ? 'on' : '');
+      d.style.left = b / cols * 100 + '%'; d.style.bottom = (k - 1) * 11 + 'px'; d.title = `${m.group.kind === 'osupack' ? m.version : m.title}, ${m.r[1].dp.toFixed(2)}`; d.addEventListener('click', () => pick(m, true)); return d;
+    }));
+    $('#dots-p').style.height = Math.max(4, ...Object.values(bins)) * 11 + 'px';
+    $('#dots-x').replaceChildren(...Array.from({ length: hi - lo + 1 }, (_, i) => { const li = el('li', '', T[lo + i]?.l || lo + i); li.style.left = i / (hi - lo) * 100 + '%'; return li; }));
+  }
+
+  /* ---------- The map on stage ---------- */
+  let urls = [], turn = 0;
+  function pictures(m) {
+    const old = urls, me = ++turn; urls = [];
+    const put = async (img, f, stay) => {
+      if (!stay || !f) img.hidden = true;
+      if (!f) return;
+      try {
+        const u = URL.createObjectURL(await F.typed(f)), t = new Image(); t.src = u; await t.decode();
+        if (me !== turn) { URL.revokeObjectURL(u); return; }
+        urls.push(u); img.src = u; img.hidden = false;
+        if (stay && !calm.matches) img.animate([{ opacity: 0 }, { opacity: 1 }], 380);
+      } catch { if (me === turn) img.hidden = true; }
+    };
+    Promise.all([put($('#deck-bg'), m?.bg, true), put($('#ban'), m?.song.banner), put($('#mark'), m?.song.mark)]).then(() => { if (me === turn) old.forEach(u => URL.revokeObjectURL(u)); else urls.push(...old); });
+  }
+  async function pick(m, byHand) {
+    if (cur === m) { if (byHand) play.toggle(); return; }
+    // Like a song select: once you have pressed play, choosing another map plays it
+    const go = play.playing || (byHand && started);
+    cur = m; play.pause();
+    for (const q of maps) q.row?.firstChild.setAttribute('aria-pressed', q === m);
+    if (m.row) { const l = $('#list'), r = m.row.getBoundingClientRect(), o = l.getBoundingClientRect(); if (r.top < o.top || r.bottom > o.bottom) l.scrollTop += r.top - o.top - (o.height - r.height) / 2; }
+    const set = (id, t) => { $(id).textContent = t; $(id).hidden = !t; };
+    // In an osu! pack every map has the pack's title: the song's name is in the difficulty
+    const inPack = m.group.kind === 'osupack' && m.title === m.group.name && m.version, name = inPack ? m.version : m.title;
+    $('#title').textContent = name; $('#title').classList.toggle('long', name.length > 22); set('#ver', inPack ? '' : m.version); set('#subt', m.subtitle);
+    $('#artist').textContent = m.artist; $('#by-mus').hidden = !m.artist; $('#mapper').textContent = m.mapper; $('#by-map').hidden = !m.mapper && !m.song.mark;
+    $('#data').replaceChildren(...m.data.map(([k, v]) => { const d = el('div', k === 'Tags' || k === 'File' ? 'w' : ''); d.append(el('dt', '', k), el('dd', '', String(v))); return d; })); $('#meta').hidden = false;
+    $('#kind').textContent = ''; m.len = 0; pictures(m); pack(m.group); show();
+    let notes = [], blob = null;
+    try { notes = m.kind === 'osu' && !m.mania ? [] : await m.notes(); blob = m.audio ? await F.typed(m.audio) : null; } catch { /* broken chart, or a file that is no longer there */ }
+    if (cur !== m) return;
+    const ln = notes.filter(n => n.e).length, len = notes.length ? (notes.at(-1).t - notes[0].t) / 1000 : 0;
+    $('#kind').textContent = [m.keys && m.keys + 'K', m.bpm && m.bpm + ' BPM', many(notes.length, 'note'), ln ? `${(ln / notes.length * 100).toFixed(ln / notes.length < .1 ? 1 : 0)}% LN` : '', clock(len)].filter(Boolean).join(', ');
+    m.len = len; m.heads = notes.length; average();
+    density(notes);
+    $('#big').hidden = $('#pp').disabled = !notes.length; $('#big').hidden = !notes.length;
+    if (!notes.length) { play.clear(); $('#now').textContent = $('#dur').textContent = '0:00'; return; }
+    play.load(notes, m, blob, go);
+  }
+
+  /* ---------- The preview ---------- */
+  let started = false, bars = [], peak = 1, colour = pal(0);
+  const text = (id, t) => { const n = $(id); if (n.textContent !== t) n.textContent = t; };
+  const play = window.DAN.player($('#field'), {
+    state(s) {
+      const on = s === 'play';
+      if (on || s === 'pause') { $('#stage').classList.toggle('on', on); for (const b of [$('#pp'), $('#big')]) b.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+      if (on) started = true;
+      if (s === 'load') $('#snd').hidden = true;
+      if (s === 'mute' || s === 'bad') { $('#snd').hidden = false; $('#snd').textContent = s === 'mute' ? 'No music file came with this map: the notes play in silence.' : 'This browser cannot play the music file: the notes play in silence.'; }
+      $('#stage').classList.toggle('wait', s === 'load');
+    },
+    time(t, end) {
+      const k = end ? t / end : 0, i = Math.min(bars.length - 1, Math.floor(k * bars.length)), L = play.notes, a = L[0]?.t || 0, len = L.length ? L.at(-1).t - a : 0;
+      $('#seek').value = Math.round(k * 1000); $('#seek').setAttribute('aria-valuetext', clock(t / 1000));
+      text('#now', clock(t / 1000 / rate)); text('#dur', clock(end / 1000 / rate)); text('#nps', bars.length ? `${(bars[i] * rate).toFixed(1)} notes per second` : '');
+      paint(k);
+      $('#head').style.left = len ? Math.min(100, Math.max(0, (t - a) / len * 100)) + '%' : 0;
+    },
+    hit(n) { if (!calm.matches) back.pulse(.012 + .016 * n); }
+  });
+  function density(notes) {
+    const end = Math.max(1, (notes.length ? Math.max(...notes.slice(-40).map(n => Math.max(n.t, n.e))) : 0) + 900), n = Math.min(160, Math.max(40, Math.round($('#dens').clientWidth / 6))), w = end / n;
+    bars = Array(notes.length ? n : 0).fill(0);
+    for (const x of notes) if (x.t >= 0) bars[Math.min(n - 1, Math.floor(x.t / w))] += 1000 / w;
+    peak = Math.max(1, ...bars); paint(0);
+  }
+  function paint(k) {
+    const cv = $('#dens'), D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+    if (cv.width !== Math.round(W * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
+    const c = cv.getContext('2d'), w = W / Math.max(1, bars.length); c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+    bars.forEach((v, i) => { const h = Math.max(2, v / peak * (H - 4)); c.fillStyle = (i + .5) / bars.length < k ? colour.a : '#ffffff40'; c.fillRect(i * w, H - h, Math.max(1, w - 1.5), h); });
+    if (bars.length) { c.fillStyle = '#fff'; c.fillRect(Math.round(k * W) - 1, 0, 2, H); }
+  }
+  for (const id of ['#pp', '#big', '#field']) $(id).addEventListener('click', () => play.toggle());
+  $('#seek').addEventListener('input', e => play.seek(e.target.value / 1000 * play.end));
+  const knob = (id, key, f) => { const i = $(id), set = () => { f(+i.value); i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min) * 100 + '%'); store.set(key, i.value); }; i.value = store.get(key, i.value); i.addEventListener('input', set); set(); };
+  knob('#vol', 'vol', v => { play.volume = (v / 100) ** 2; }); knob('#scr', 'scroll', v => { play.scroll = v / 10; });
+  addEventListener('keydown', e => {
+    if (!cur || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input, button, a, summary')) return;
+    const r = $('#stage').getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return;
+    if (e.key === ' ') { e.preventDefault(); play.toggle(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); play.seek(play.time + (e.key === 'ArrowLeft' ? -5000 : 5000)); }
+  });
+
+  /* ---------- The reading ---------- */
+  function tint(t) {
+    const p = pal(t), s = document.body.style;
+    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
+    document.documentElement.style.backgroundColor = p.base; $('meta[name="theme-color"]').content = p.base;
+    if (colour !== p) { colour = p; document.dispatchEvent(new CustomEvent('tint', { detail: p })); }
+    play.colour = p;
+  }
+  function blank(n, tier) {
+    $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--g'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
+    $('#ticks').querySelectorAll('i').forEach(i => i.classList.remove('f')); for (const k of ['bm', 'sr', 'msd']) $('#d-' + k).textContent = '–';
+  }
+  let shown = null;
+  const average = () => { $('#cap').textContent = cur?.len ? `${(cur.heads / cur.len * rate).toFixed(1)} notes per second on average` : ''; };
   function show() {
-    const m = cur, o = m.r[rate], ov = $('#ov');
-    $('#title').textContent = m.title; $('#by').textContent = `[${m.version}]${m.mapper ? ' by ' + m.mapper : ''}`;
+    const m = cur, o = m.r[rate] || (m.r[1]?.error ? m.r[1] : null), ov = $('#ov');
     ov.classList.toggle('busy', !o);
-    if (!o) { $('#kind').textContent = `Reading${rate === 1 ? '' : ` at ${rate}×`}…`; want(m, rate, true); if (!m.r[1] && rate !== 1) want(m, 1); return; }
-    const bad = !!o.error;
-    ov.classList.toggle('empty', bad); $('#more').hidden = bad;
-    if (bad) {
-      $('#n1').textContent = '?'; $('#n2').textContent = ''; $('#tier').textContent = 'Not read'; $('#sub').textContent = '';
-      $('#let').hidden = true; $('#ticks').querySelectorAll('i').forEach(i => i.classList.remove('f'));
-      $('#kind').textContent = WHY[o.error] || 'The engine could not read this map.'; $('#live').textContent = $('#kind').textContent; tint(0);
+    if (!o) {
+      if (shown !== m) { blank('?', 'Reading'); $('#more').hidden = true; }
+      want(m, rate, true); if (rate !== 1) want(m, 1);
       return;
     }
+    shown = m; $('#more').hidden = !!o.error;
+    if (o.error) { blank('–', 'Not read'); $('#warn').hidden = false; $('#warn').textContent = $('#live').textContent = WHY[o.error] || 'The engine could not read this map.'; tint(0); return; }
     const t = tierOf(o.dp), s = o.sub ? Math.max(0, SUB.indexOf(o.sub)) : subOf(o.dp), name = o.name || nameOf(t), reform = !o.name, [i, d] = o.dp.toFixed(2).split('.');
     $('#n1').textContent = i; $('#n2').textContent = '.' + d;
     $('#tier').textContent = name; $('#tier').style.setProperty('--g', `linear-gradient(90deg,${danPal(reform ? t : 0).g})`); $('#sub').textContent = SUB[s];
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
     $('#let').hidden = t < 11 || !reform; if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
-    $('#kind').textContent = `${m.keys}K, ${Math.round(o.bpm)} BPM, ${(o.notes || 0).toLocaleString('en')} notes, ${clock((o.dur || 0) / rate)}`;
     $('#live').textContent = `${m.title} ${rate}×: ${o.dp.toFixed(2)}, ${name} ${SUB[s]}`;
     const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy;
     if (legacy) w.textContent = m.keys === 7 ? 'Read by the legacy engine: ISOR does not cover 7K.' : 'Read by the legacy engine: ISOR only covers 4K rice, and more than 18% of this map is LN.';
-    $('#d-dp').textContent = o.dp.toFixed(2); $('#d-bm').textContent = legacy && m.keys !== 4 ? '–' : (o.dp - .5).toFixed(2);
+    $('#d-bm').textContent = legacy && m.keys !== 4 ? '–' : (o.dp - .5).toFixed(2);
     $('#d-sr').textContent = (o.sr || 0).toFixed(2) + '★'; $('#d-msd').textContent = o.msd && o.msd.overall && m.keys === 4 ? o.msd.overall.toFixed(2) : '–';
     const top = m.keys !== 4 ? 0 : Math.max(...SKILLS.map(([k]) => o.msd?.[k] || 0));
     $('#skill').hidden = !top; $('#cap-m').textContent = top ? `${SKILLS.find(([k]) => (o.msd[k] || 0) === top)[1]} on top, ${o.msd.overall.toFixed(2)} overall` : '';
@@ -139,33 +333,36 @@
     if (g.length > 3) {
       const x = k => (k / (g.length - 1) * 600).toFixed(1), y = v => (118 - v * 108).toFixed(1), line = g.map((v, k) => `${k ? 'L' : 'M'}${x(k)} ${y(v)}`).join('');
       $('#curve').innerHTML = `<path class="ar" d="${line}L600 120L0 120Z"/><path class="ln" d="${line}"/>`;
-      $('#cap').textContent = o.notes && o.dur ? `${(o.notes / o.dur * rate).toFixed(1)} notes per second on average` : '';
+      average();
     }
     ov.classList.remove('tear'); void ov.offsetWidth; $('#tier').dataset.t = name; if (t > 14) ov.classList.add('tear');
     tint(t);
   }
-
-  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); });
+  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); paint(play.end ? play.time / play.end : 0); });
 
   /* ---------- Rate ---------- */
   const input = $('#rate-in');
   $('#rate-st').replaceChildren(...RATES.map((r, k) => { const s = el('span', '', r); s.style.setProperty('--x', k / (RATES.length - 1)); return s; }));
   let timer = 0;
   function mark() {
-    const k = +input.value; rate = RATES[k];
+    const k = +input.value; rate = RATES[k]; play.rate = rate;
     input.style.setProperty('--p', k / (RATES.length - 1) * 100 + '%'); input.setAttribute('aria-valuetext', rate + '×');
     $('#rate-st').querySelectorAll('span').forEach((s, q) => s.classList.toggle('on', q === k));
   }
   input.addEventListener('input', () => { mark(); clearTimeout(timer); timer = setTimeout(() => cur && show(), cur && cur.r[rate] ? 0 : 180); });
   mark();
 
-  /* ---------- Dropping ---------- */
-  const drop = $('#drop');
-  $('#file').addEventListener('change', e => { take(e.target.files); e.target.value = ''; });
-  let depth = 0;
-  addEventListener('dragenter', e => { e.preventDefault(); depth++; drop.classList.add('over'); });
-  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; drop.classList.remove('over'); } });
+  /* ---------- Dropping and choosing ---------- */
+  for (const i of [$('#dir'), $('#file')]) i.addEventListener('change', () => { const list = [...i.files].map(f => F.real(f)); i.value = ''; if (list.length) take(list); });
+  if (!('webkitdirectory' in $('#dir'))) $('.dir').hidden = $('#add-d').hidden = true;
+  $('#add-d').addEventListener('click', () => $('#dir').click()); $('#add-f').addEventListener('click', () => $('#file').click()); $('#clear').addEventListener('click', clear);
+  $('#find').addEventListener('input', wheel);
+  document.querySelectorAll('.sort button').forEach((b, _, all) => b.addEventListener('click', () => { order = b.dataset.o; all.forEach(x => x.setAttribute('aria-pressed', x === b)); wheel(); }));
+  let depth = 0; const over = v => { $('#drop').classList.toggle('over', v); $('#over').classList.toggle('on', v && groups.length > 0); };
+  addEventListener('dragenter', e => { e.preventDefault(); depth++; over(true); });
+  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; over(false); } });
   addEventListener('dragover', e => e.preventDefault());
-  addEventListener('drop', e => { e.preventDefault(); depth = 0; drop.classList.remove('over'); if (e.dataTransfer?.files.length) take(e.dataTransfer.files); });
+  addEventListener('drop', e => { e.preventDefault(); depth = 0; over(false); if (e.dataTransfer?.items.length) take(F.dropped(e.dataTransfer)); });
+  addEventListener('resize', () => { if (cur) paint(play.end ? play.time / play.end : 0); });
   tint(0);
 })();
