@@ -17,11 +17,24 @@ window.DAN = (() => {
     20: { l: 'κ', n: 'Kappa', a: '#eef6f6', b: '#8d9aa0', base: '#0d0e10', g: '#ffffff, #b9fbfd 40%, #9aa0a6 70%, #fcfdd7' },
   };
   const SUB = ['Low', 'Mid-Low', 'Mid', 'Mid-High', 'High'];
-  const pal = t => T[t] || T[0];
+  // Two palettes: the site's own (the one on the share image) and one per dan
+  const MAIN = { a: '#ff6a3d', b: '#1f8fe6', base: '#050a18', g: '#19bdf0, #6a4ff0 30%, #ff2468 58%, #ff6a3d 78%, #ffbe78' };
+  const root = document.documentElement, byDan = () => root.classList.contains('by-dan');
+  const danPal = t => T[t] || T[0], pal = t => byDan() ? danPal(t) : MAIN;
+  function setPalette(dan) {
+    root.classList.toggle('by-dan', dan);
+    try { localStorage.setItem('palette', dan ? 'dan' : 'main'); } catch { /* private window */ }
+    document.dispatchEvent(new CustomEvent('palette'));
+  }
+  document.querySelectorAll('.pal button').forEach((b, i, all) => {
+    const mark = () => b.setAttribute('aria-pressed', byDan() === !!i);
+    mark(); document.addEventListener('palette', mark);
+    b.addEventListener('click', () => setPalette(!!i));
+  });
   // Below 1 the app still says 1st dan, Low
   const tierOf = dp => Math.max(1, Math.floor(dp + 1e-9));
   const subOf = dp => clamp(Math.ceil(Math.round((dp - tierOf(dp)) * 100) / 20 - 1e-9) - 1, 0, 4);
   const ordinal = n => n + (['th', 'st', 'nd', 'rd'][n % 10 < 4 && (n < 11 || n > 13) ? n % 10 : 0] || 'th');
   const nameOf = t => (T[t] && t ? T[t].n : ordinal(t) + ' dan');
-  return { T, SUB, pal, tierOf, subOf, ordinal, nameOf };
+  return { T, SUB, pal, danPal, tierOf, subOf, ordinal, nameOf };
 })();

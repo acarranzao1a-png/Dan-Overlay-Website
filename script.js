@@ -11,7 +11,7 @@
   const signed = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-  const { T, SUB, pal, tierOf, subOf, ordinal, nameOf } = window.DAN;
+  const { T, SUB, pal, danPal, tierOf, subOf, ordinal, nameOf } = window.DAN;
 
   let tint = 14;
   // Only blocks near the screen are recoloured; the others catch up when they come into view
@@ -26,6 +26,7 @@
   const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.add(e.target); wear(e.target); } else near.delete(e.target); }), { rootMargin: '-1px 0px' });
   blocks.forEach(el => getComputedStyle(el).position === 'fixed' || el.classList.contains('top') ? near.add(el) : eye.observe(el));
   near.add($('#hero'));
+  document.addEventListener('palette', () => { const t = tint; tint = -1; worn.clear(); paint(t); });
   function paint(t) {
     if (t === tint) return;
     tint = t;
@@ -65,7 +66,7 @@
     const light = [0, 0, 0, 0];
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const ink = [246, 239, 232];
-    let A = rgb(T[14].a), At = A;
+    let A = rgb(pal(14).a), At = A;
     const rgba = (k, o) => `rgba(${k[0] | 0},${k[1] | 0},${k[2] | 0},${o})`;
     const mix = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
 
@@ -248,6 +249,8 @@
       digits[0].classList.toggle('off', dp < 10);
       const box = $('#ov-tier');
       box.textContent = box.dataset.t = name;
+      // Whatever the palette, the name of a dan wears the colours of that dan
+      box.style.setProperty('--g', `linear-gradient(90deg,${danPal(tier).g})`);
       $('#ov-sub').textContent = SUB[sub];
       $$('#ov-ticks i').forEach((i, k) => i.classList.toggle('f', k <= sub));
       const img = $('#ov-let');
@@ -333,6 +336,7 @@
     }
     function text(v) {
       const t = tierOf(v), s = subOf(v), p = T[t], next = T[t + 1];
+      $('.tn-read').style.setProperty('--a', danPal(t).a);
       num.firstChild.nodeValue = t;
       num.lastChild.textContent = '.' + v.toFixed(2).split('.')[1];
       const b = el('b', '', `${nameOf(t)} ${SUB[s]}.`);
@@ -426,7 +430,7 @@
     const near = new IntersectionObserver(es => {
       if (!es.some(e => e.isIntersecting)) return;
       near.disconnect();
-      Promise.all([load('skins.js?v=13'), load('skins-live.js?v=13')]).then(() => {
+      Promise.all([load('skins.js?v=16'), load('skins-live.js?v=16')]).then(() => {
         view = window.DanSkins.mount(stage, () => calm.matches);
         if (data) view.feed(data);
         view.run(seen); go(cur);
@@ -454,6 +458,8 @@
     ];
     const sec = $('#charts'), a = $('#pg .zoom'), base = $('#pg-a'), wipe = $('#pg-w'), top = $('#pg-b'), cap = $('#cap'), dots = $$('#pg-l button');
     let i = 0, seen = false, busy = false, queued = -1;
+    const dress = p => { sec.style.setProperty('--a', p.a); sec.style.setProperty('--base', p.base); };
+    dress(pal(CH[0][3])); document.addEventListener('palette', () => dress(pal(CH[i][3])));
     const small = f => `images/charts/${f}-1000.webp`;
     // Pictures are fetched and decoded before they are needed, so the key never waits for them
     const ready = {};
@@ -472,7 +478,7 @@
         a.href = `images/charts/${f}.webp`;
         dots.forEach((d, q) => d.setAttribute('aria-pressed', q === k));
         // Only this section changes colour: repainting the whole page here is what used to stutter
-        sec.style.setProperty('--a', p.a); sec.style.setProperty('--base', p.base);
+        dress(p);
         const end = () => {
           base.src = top.src; base.alt = `Density chart of ${t}. ${s}`;
           (base.decode ? base.decode() : Promise.resolve()).catch(() => { }).then(() => {
@@ -528,7 +534,7 @@
       a.file.animate([{ transform: `translateY(${-H}px) scaleY(1.12)`, opacity: 1 }, { transform: 'translateY(0) scaleY(1)', opacity: 1 }], { duration: d, easing: 'cubic-bezier(.5,.05,.9,.6)' }).onfinish = () => { if (id === a.run && on) land(a, id); };
     }
     function land(a, id) {
-      const v = next(), k = tierOf(v), c = pal(k).a;
+      const v = next(), k = tierOf(v), c = danPal(k).a;
       for (const n of [a.beam, a.ring, a.dp, ...a.bits]) n.style.setProperty('--c', c);
       a.file.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.25,.2)' }], { duration: 130 });
       a.key.animate([{ transform: 'translateY(7px) scaleY(.6)', opacity: 1 }, { transform: 'none', opacity: 0 }], { duration: 420, easing: SPRING });
@@ -724,7 +730,7 @@
       if (!e.isIntersecting) return;
       soon.unobserve(e.target);
       const box = e.target;
-      Promise.all([load('benchmark-charts.js?v=13'), load('benchmark-data.js?v=13')]).then(() => window.DanCharts[box.id](box, kit));
+      Promise.all([load('benchmark-charts.js?v=16'), load('benchmark-data.js?v=16')]).then(() => window.DanCharts[box.id](box, kit));
     }), { rootMargin: '700px 0px' });
     $$('.plot').forEach(p => soon.observe(p));
   })();
@@ -737,7 +743,7 @@
     }
     const group = (sel, kids) => $$(sel).forEach(p => $$(kids, p).forEach((n, k) => { n.classList.add('rv'); n.style.setProperty('--k', Math.min(k, 9)); }));
     $$('.sh .lead, .pressg .lead, .cap, .row-t, .row-v, .pg-f, .sk-l, .sk-s, .duel-t, .duel-n, .seg, .leg, .chart-h, .ho-l, .ho blockquote, .who, .tn-read').forEach(n => n.classList.add('rv'));
-    group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div'); group('.rels', ':scope > details');
+    group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div');
     $$('.grades li').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
     $$('.eng tbody tr, .h2h li, .wo li, .mini li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
@@ -840,7 +846,34 @@
       try { if (navigator.share) await navigator.share({ title: 'DanOverlay', url }); else { await navigator.clipboard.writeText(url); send.textContent = 'Link copied'; } } catch { /* dismissed */ }
     });
   }
-  const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); if (d) { d.open = true; d.scrollIntoView(); } };
+  /* ---------- Changelog: versions on the left, the one you pick on the right ---------- */
+  const rel = (() => {
+    const box = $('.rels'), items = $$(':scope > details', box), wide = matchMedia('(min-width: 861px)');
+    const nav = el('div', 'rel-nav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Versions'); nav.setAttribute('aria-orientation', 'vertical');
+    const tabs = items.map((d, i) => {
+      const s = $('summary', d), v = $('b', s).textContent, b = el('button', /^\d+\.0(\.0)?$/.test(v) ? 'major' : ''); b.type = 'button'; b.setAttribute('role', 'tab');
+      b.append(el('b', '', v), el('span', '', $('span', s).textContent)); nav.append(b);
+      const body = $(':scope > div', d), h = el('p', 'rel-h'); h.append(el('b', '', v), el('time', '', $('time', s).textContent)); body.prepend(h);
+      const foot = el('p', 'rel-f');
+      for (const [k, label] of [[i - 1, 'Newer'], [i + 1, 'Older']]) if (items[k]) { const n = el('button', '', `${label}: ${$('b', items[k]).textContent}`); n.type = 'button'; n.addEventListener('click', () => { go(k); box.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }); foot.append(n); }
+      body.append(foot);
+      b.addEventListener('click', () => go(i));
+      b.addEventListener('keydown', e => { const k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (k) { e.preventDefault(); const n = (i + k + items.length) % items.length; go(n); tabs[n].focus({ preventScroll: true }); } });
+      return b;
+    });
+    box.prepend(nav);
+    function go(i) {
+      items.forEach((d, k) => { d.open = k === i; });
+      tabs.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; });
+      const b = tabs[i]; nav.scrollTo({ top: b.offsetTop - nav.clientHeight / 2 + b.offsetHeight / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+    }
+    const sync = () => { if (wide.matches) go(Math.max(0, items.findIndex(d => d.open))); };
+    wide.addEventListener('change', sync);
+    go(0);
+    return { go: d => { const i = items.indexOf(d); if (wide.matches && i >= 0) { go(i); box.scrollIntoView(); } else { d.open = true; d.scrollIntoView(); } } };
+  })();
+
+  const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); if (d) rel.go(d); };
   addEventListener('hashchange', openHash);
   openHash();
 

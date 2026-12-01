@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
-  const { T, SUB, pal, tierOf, subOf, nameOf } = window.DAN;
+  const { T, SUB, pal, danPal, tierOf, subOf, nameOf } = window.DAN;
   const PY = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
   const RATES = Array.from({ length: 17 }, (_, i) => Math.round((.7 + i * .05) * 100) / 100);
   const SKILLS = [['stream', 'Stream'], ['jumpstream', 'Jumpstream'], ['handstream', 'Handstream'], ['stamina', 'Stamina'], ['jackspeed', 'Jackspeed'], ['chordjack', 'Chordjack'], ['technical', 'Technical']];
@@ -20,7 +20,7 @@
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=8');
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=15');
       const E = window.ISOR_ENGINE;
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
@@ -123,7 +123,7 @@
     }
     const t = tierOf(o.dp), s = o.sub ? Math.max(0, SUB.indexOf(o.sub)) : subOf(o.dp), name = o.name || nameOf(t), reform = !o.name, [i, d] = o.dp.toFixed(2).split('.');
     $('#n1').textContent = i; $('#n2').textContent = '.' + d;
-    $('#tier').textContent = name; $('#sub').textContent = SUB[s];
+    $('#tier').textContent = name; $('#tier').style.setProperty('--g', `linear-gradient(90deg,${danPal(reform ? t : 0).g})`); $('#sub').textContent = SUB[s];
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
     $('#let').hidden = t < 11 || !reform; if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
     $('#kind').textContent = `${m.keys}K, ${Math.round(o.bpm)} BPM, ${(o.notes || 0).toLocaleString('en')} notes, ${clock((o.dur || 0) / rate)}`;
@@ -144,6 +144,8 @@
     ov.classList.remove('tear'); void ov.offsetWidth; $('#tier').dataset.t = name; if (t > 14) ov.classList.add('tear');
     tint(t);
   }
+
+  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); });
 
   /* ---------- Rate ---------- */
   const input = $('#rate-in');

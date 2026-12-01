@@ -7,7 +7,7 @@
   <title>DanOverlay 3.3.1: what dan is this map?</title>
   <meta name="description"
     content="DanOverlay reads the chart you have selected in osu!mania or Etterna and puts its dan on screen, rate included. Free and open source, for Windows 10 and 11.">
-  <meta name="theme-color" content="#160f17">
+  <meta name="theme-color" content="#050a18">
   <meta name="color-scheme" content="dark">
   <meta property="og:site_name" content="DanOverlay">
   <meta property="og:title" content="DanOverlay: what dan is this map?">
@@ -26,8 +26,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=13">
-  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="styles.css?v=16">
+  <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
 <body>
@@ -52,6 +52,7 @@
     </nav>
     <a class="top-gh top-t" href="try.html" target="_blank">Test ISOR</a>
     <a class="top-gh" href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">GitHub</a>
+    <div class="pal" role="group" aria-label="Colors"><button type="button" aria-pressed="true"><span>Main</span></button><button type="button" aria-pressed="false"><span>Dan</span></button></div>
     <a class="btn btn-s" href="#download"><span>Download</span></a>
   </header>
 
@@ -274,7 +275,7 @@
     </section>
 
     <!-- Press G -->
-    <section class="sec pressg tint" id="charts" style="--a:#ff8560;--base:#130f1e">
+    <section class="sec pressg tint" id="charts">
       <div class="wrap pg">
         <div class="pg-t">
           <h2>Press G</h2>
@@ -647,6 +648,12 @@
               <button type="button" aria-pressed="false" data-f="course">Courses</button>
             </div>
           </div>
+          <ul class="leg leg-b" id="l-miss">
+            <li style="--c:#0fa3d1"><b>Exact</b><span>within ±0.20, 872 (68.1%)</span></li>
+            <li style="--c:#8b6bff"><b>Close</b><span>within ±0.50, 317 (24.8%)</span></li>
+            <li style="--c:#e0913f"><b>Moderate</b><span>within ±1.00, 74 (5.8%)</span></li>
+            <li style="--c:#ff2468"><b>Miss</b><span>further, 17 (1.3%)</span></li>
+          </ul>
           <div class="plot" id="c-miss" style="--h:480"></div>
           <p class="chart-n" id="n-miss" aria-live="polite">&nbsp;</p>
         </div>
@@ -1297,9 +1304,9 @@ regardless of map detection.</li>
   <dialog class="lb" id="lb" aria-label="Full-size chart"><img alt=""><button type="button" aria-label="Close">Close</button></dialog>
   <div class="tip" id="tip" role="status" hidden></div>
 
-  <script src="dans.js?v=13" defer></script>
-  <script src="maps.js?v=13" defer></script>
-  <script src="script.js?v=13" defer></script>
+  <script src="dans.js?v=16" defer></script>
+  <script src="maps.js?v=16" defer></script>
+  <script src="script.js?v=16" defer></script>
 </body>
 
 </html>

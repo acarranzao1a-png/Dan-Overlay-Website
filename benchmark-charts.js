@@ -27,6 +27,7 @@ window.DanCharts = (() => {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.replaceChildren();
+      S('rect', { class: 'b1', x: m.l, width: W - m.l - m.r, y: Y(1), height: Y(-1) - Y(1) }, svg);
       S('rect', { class: 'b5', x: m.l, width: W - m.l - m.r, y: Y(.5), height: Y(-.5) - Y(.5) }, svg);
       S('rect', { class: 'b2', x: m.l, width: W - m.l - m.r, y: Y(.2), height: Y(-.2) - Y(.2) }, svg);
       [1, .5, 0, -.5, -1, -2].forEach(v => {
@@ -39,13 +40,18 @@ window.DanCharts = (() => {
       text(svg, W - m.r, H - 2, 'dan players give it', { 'text-anchor': 'end' });
       paint();
     }
+    // Four fixed colours from the main palette, one per kind of read
+    const BAND = [['Exact', '#0fa3d1', 'within ±0.20'], ['Close', '#8b6bff', 'within ±0.50'], ['Moderate', '#e0913f', 'within ±1.00'], ['Miss', '#ff2468', 'further']];
+    const band = e => e <= .2001 ? 0 : e <= .5001 ? 1 : e <= 1.0001 ? 2 : 3;
+    const leg = $('#l-miss');
     function paint() {
       c.clearRect(0, 0, W, H);
       const r = W < 560 ? 2.1 : 2.9, k = ease(grow);
       for (let i = 0; i < n; i++) {
         const e = Math.abs(err[i]), v = vis[i];
-        c.globalAlpha = (e <= .2001 ? .8 : e <= .5001 ? .5 : .95) * (.07 + .93 * v);
-        c.fillStyle = e <= .2001 ? A : ink;
+        const g = band(e);
+        c.globalAlpha = [.8, .85, .95, 1][g] * (.07 + .93 * v);
+        c.fillStyle = BAND[g][1];
         c.beginPath(); c.arc(X(D[i][0]), Y(err[i] * k), e > .5 ? r + .7 : r, 0, 6.283); c.fill();
       }
       c.globalAlpha = 1;
@@ -53,6 +59,8 @@ window.DanCharts = (() => {
     }
     function sum() {
       const s = []; for (let i = 0; i < n; i++) if (f === 'all' || D[i][2] === f) s.push(Math.abs(err[i]));
+      const cnt = [0, 0, 0, 0]; s.forEach(e => cnt[band(e)]++);
+      leg.replaceChildren(...BAND.map(([n, col, d], i) => { const li = document.createElement('li'), x = document.createElement('b'), y = document.createElement('span'); li.style.setProperty('--c', col); x.textContent = n; y.textContent = `${d}, ${cnt[i].toLocaleString('en')} (${(cnt[i] / s.length * 100).toFixed(1)}%)`; li.append(x, y); return li; }));
       const pct = k => (s.filter(x => x <= k + 1e-6).length / s.length * 100).toFixed(1) + '%';
       const p = $('#n-miss'), b = t => { const e = document.createElement('b'); e.textContent = t; return e; };
       p.replaceChildren(b(s.length.toLocaleString('en')), ` ${f === 'all' ? '' : f === 'course' ? 'course ' : f + ' '}maps. Average error `, b((s.reduce((x, y) => x + y, 0) / s.length).toFixed(4)), '. Within ±0.20: ', b(pct(.2)), '. Within ±0.50: ', b(pct(.5)), '.');
@@ -72,7 +80,7 @@ window.DanCharts = (() => {
       const [exp, got, pat, name] = D[id];
       // Both scales: the overlay's DP, and the benchmark's own number (DP minus 0.5)
       const two = v => `${(v + .5).toFixed(2)} DP (${v.toFixed(2)})`;
-      tip(b.left + X(exp), b.top + Y(err[id]), name, [['Players say', two(exp)], ['Estimate', two(got)], ['Off by', signed(err[id])], ['Skillset', pat]]);
+      tip(b.left + X(exp), b.top + Y(err[id]), name, [['Players say', two(exp)], ['Estimate', two(got)], ['Off by', signed(err[id])], ['Read', BAND[band(Math.abs(err[id]))][0].toLowerCase()], ['Skillset', pat]]);
     }
     cv.addEventListener('pointermove', look); cv.addEventListener('pointerdown', look);
     cv.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; hot = -1; untip(); paint(); });
