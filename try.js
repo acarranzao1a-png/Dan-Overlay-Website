@@ -301,7 +301,7 @@
     play.colour = p;
   }
   function blank(n, tier) {
-    $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--g'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
+    $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--tc'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
     $('#ticks').querySelectorAll('i').forEach(i => i.classList.remove('f')); for (const k of ['bm', 'sr', 'msd']) $('#d-' + k).textContent = '–';
   }
   let shown = null;
@@ -318,7 +318,7 @@
     if (o.error) { blank('–', 'Not read'); $('#warn').hidden = false; $('#warn').textContent = $('#live').textContent = WHY[o.error] || 'The engine could not read this map.'; tint(0); return; }
     const t = tierOf(o.dp), s = o.sub ? Math.max(0, SUB.indexOf(o.sub)) : subOf(o.dp), name = o.name || nameOf(t), reform = !o.name, [i, d] = o.dp.toFixed(2).split('.');
     $('#n1').textContent = i; $('#n2').textContent = '.' + d;
-    $('#tier').textContent = name; $('#tier').style.setProperty('--g', `linear-gradient(90deg,${danPal(reform ? t : 0).g})`); $('#sub').textContent = SUB[s];
+    $('#tier').textContent = name; $('#tier').style.setProperty('--tc', danPal(reform ? t : 0).a); $('#sub').textContent = SUB[s];
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
     $('#let').hidden = t < 11 || !reform; if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
     $('#live').textContent = `${m.title} ${rate}×: ${o.dp.toFixed(2)}, ${name} ${SUB[s]}`;

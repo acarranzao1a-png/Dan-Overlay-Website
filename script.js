@@ -257,7 +257,7 @@
       const box = $('#ov-tier');
       box.textContent = box.dataset.t = name;
       // Whatever the palette, the name of a dan wears the colours of that dan
-      box.style.setProperty('--g', `linear-gradient(90deg,${danPal(tier).g})`);
+      box.style.setProperty('--tc', danPal(tier).a);
       $('#ov-sub').textContent = SUB[sub];
       $$('#ov-ticks i').forEach((i, k) => i.classList.toggle('f', k <= sub));
       tape.style.setProperty('--v', clamp(dp, .5, 20.99));
@@ -436,7 +436,7 @@
     const near = new IntersectionObserver(es => {
       if (!es.some(e => e.isIntersecting)) return;
       near.disconnect();
-      Promise.all([load('skins.js?v=18'), load('skins-live.js?v=18')]).then(() => {
+      Promise.all([load('skins.js?v=19'), load('skins-live.js?v=19')]).then(() => {
         view = window.DanSkins.mount(stage, () => calm.matches);
         if (data) view.feed(data);
         view.run(seen); go(cur);
@@ -648,7 +648,7 @@
       if (!e.isIntersecting) return;
       soon.unobserve(e.target);
       const box = e.target;
-      Promise.all([load('benchmark-charts.js?v=18'), load('benchmark-data.js?v=18')]).then(() => window.DanCharts[box.id](box, kit));
+      Promise.all([load('benchmark-charts.js?v=19'), load('benchmark-data.js?v=19')]).then(() => window.DanCharts[box.id](box, kit));
     }), { rootMargin: '700px 0px' });
     $$('.plot').forEach(p => soon.observe(p));
   })();
@@ -660,7 +660,6 @@
       return;
     }
     const group = (sel, kids) => $$(sel).forEach(p => $$(kids, p).forEach((n, k) => { n.classList.add('rv'); n.style.setProperty('--k', Math.min(k, 9)); }));
-    $$('.sh .lead, .pressg .lead, .cap, .row-t, .row-v, .pg-f, .sk-l, .sk-s, .duel-t, .duel-n, .seg, .leg, .chart-h, .ho-l, .ho blockquote, .who, .tn-read').forEach(n => n.classList.add('rv'));
     group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div');
     $$('.grades li').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
