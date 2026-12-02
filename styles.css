@@ -8,6 +8,7 @@
 @property --n  { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --hb { syntax: "<color>";  inherits: false; initial-value: #9a63b4; }
 @property --hg { syntax: "<color>";  inherits: false; initial-value: #160f17; }
+@property --sp { syntax: "<number>"; inherits: false; initial-value: 22; }
 
 /* Local stand-ins with Archivo's metrics, so the swap does not move the page */
 @font-face { font-family: "Archivo fb"; src: local("Arial"); ascent-override: 87.8%; descent-override: 21%; line-gap-override: 0%; size-adjust: 100%; }
@@ -142,6 +143,12 @@ kbd.dn, button:active > kbd { transform: translateY(5px); background: var(--a); 
 }
 .top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--base); border-bottom: 1px solid var(--line); opacity: 0; transition: opacity var(--t2); }
 .top.on::before { opacity: 1; }
+/* Scrolled, the bar is glass over the page, with the brand's gradient as its edge */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top::before { background: color-mix(in oklab, var(--base) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); border-bottom-color: color-mix(in oklab, var(--ink) 9%, transparent); }
+}
+.top::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--g); opacity: 0; transition: opacity var(--t2); -webkit-mask: linear-gradient(90deg, #0000, #000 20% 80%, #0000); mask: linear-gradient(90deg, #0000, #000 20% 80%, #0000); }
+.top.on::after { opacity: .55; }
 .mark { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-right: auto; font-family: var(--fd); font-size: 1.0625rem; font-weight: 800; font-stretch: 118%; letter-spacing: -.03em; text-decoration: none; }
 .mark svg { width: 30px; height: 30px; fill: #fff; transition: transform var(--t2) var(--snap); }
 .nav { display: flex; gap: clamp(16px, 2vw, 30px); }
@@ -162,6 +169,8 @@ html:not(.js) .pal { display: none; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; display: flex; flex-direction: column; min-height: min(100svh, 960px); margin-top: -72px; padding-top: 72px; overflow: clip; }
+/* Fine grain over the whole hero, the way a print has it */
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .09; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .hero::before { content: ""; position: absolute; inset: 0; --hb: var(--b); --hg: var(--base); background: radial-gradient(70% 80% at 74% 18%, color-mix(in oklab, var(--hb) 34%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in oklab, #000 17%, var(--hg)), var(--hg) 86%); }
 .hw { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-in { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); column-gap: clamp(16px, 2vw, 40px); }
@@ -172,7 +181,15 @@ h1 .ln > span { display: block; }
 .sub { max-width: 37ch; margin-top: clamp(26px, 3vw, 40px); font-size: clamp(1.0625rem, .9rem + .62vw, 1.3rem); line-height: 1.48; color: var(--dim); text-wrap: pretty; }
 .sub b { color: var(--ink); }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; margin-top: clamp(28px, 3vw, 42px); padding-left: 6px; }
-.fine { font-size: .9375rem; line-height: 1.45; color: var(--dim); }
+.fine { font-size: .9375rem; line-height: 1.6; color: var(--dim); }
+.fine span:nth-of-type(odd)::after { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 10px 2px; border-radius: 1px; background: var(--a); transform: rotate(45deg); vertical-align: middle; }
+
+
+/* The title in metal, lit from above; the question mark in the brand's colours */
+h1 .ln > span { background: linear-gradient(105deg, transparent 0 40%, #ffffffd9 50%, transparent 60% 100%) 160% 0 / 260% 100% no-repeat, linear-gradient(180deg, #fff 22%, color-mix(in oklab, var(--ink) 82%, var(--b)) 112%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 em { font-style: normal; background: var(--g); background-size: 160% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hot::before { box-shadow: 0 6px 0 color-mix(in oklab, var(--a) 55%, #000), 0 24px 60px -16px color-mix(in oklab, var(--a) 80%, transparent); }
+.hot:active::before { box-shadow: 0 1px 0 color-mix(in oklab, var(--a) 55%, #000), 0 14px 40px -16px color-mix(in oklab, var(--a) 70%, transparent); }
 
 .stage { position: relative; display: flex; flex-direction: column; align-items: flex-end; min-height: 600px; padding-top: clamp(18px, 4.6vh, 56px); container-type: inline-size; perspective: 1400px; touch-action: pan-y; }
 
@@ -751,6 +768,9 @@ summary::-webkit-details-marker { display: none; }
   .rate { animation: up .7s var(--out) .5s backwards; }
   .strip button { animation: up .6s var(--out) backwards; animation-delay: calc(.42s + var(--k, 0) * 55ms); }
   .top { animation: drop .6s var(--out) backwards; }
+  h1 .ln > span { animation: rise .9s var(--out) backwards, shine 1.6s cubic-bezier(.4, 0, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms), calc(1.05s + var(--i, 0) * 120ms); }
+  h1 em { animation: hue 6s ease-in-out infinite alternate; }
+  .hero::before { animation: sp 4.6s ease-in-out infinite alternate; }
 
   .js .rv { opacity: 0; transform: translateY(26px); }
   .js .rv.in { opacity: 1; transform: none; transition: opacity .6s, transform .8s var(--out); transition-delay: calc(var(--k, 0) * 60ms); }
@@ -768,6 +788,9 @@ summary::-webkit-details-marker { display: none; }
 @keyframes rise { from { transform: translateY(112%) skewY(5deg); } }
 @keyframes up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-30px); } }
+@keyframes shine { from { background-position: 160% 0, 0 0; } to { background-position: -60% 0, 0 0; } }
+@keyframes hue { to { background-position: 100% 0; } }
+@keyframes sp { from { --sp: 14; } to { --sp: 30; } }
 @keyframes ov { from { opacity: 0; transform: translateY(40px) rotateX(16deg) scale(.93); } }
 @keyframes slash { from { clip-path: polygon(0 0, 0 0, -18% 100%, -18% 100%); transform: translateX(-26px); } to { clip-path: polygon(0 -20%, 130% -20%, 112% 120%, -18% 120%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -940,13 +963,13 @@ summary::-webkit-details-marker { display: none; }
 @media (min-width: 1081px) {
   .hero-in { grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 520px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 0; padding-bottom: 34px; }
   .pitch { display: contents; }
-  .hero h1 { grid-column: 1 / -1; justify-self: center; display: flex; gap: .24em; margin-top: clamp(8px, 2.6vh, 34px); font-size: clamp(4rem, min(6.6vw, 12.6vh), 6rem); }
+  .hero h1 { grid-area: 1 / 1 / 2 / -1; justify-self: center; display: flex; gap: .24em; margin-top: clamp(8px, 2.6vh, 34px); font-size: clamp(4rem, min(6.6vw, 12.6vh), 6rem); }
   .hero h1 .ln { padding-right: 0; }
   .sub { grid-area: 2 / 1; align-self: end; max-width: 30ch; margin: 0; font-size: clamp(1.125rem, .8rem + .8vw, 1.45rem); line-height: 1.4; }
   .get { grid-area: 3 / 1; flex-direction: column; align-items: flex-start; gap: 18px; margin-top: 30px; }
   .get .btn { min-width: min(100%, 290px); }
   .stage { grid-area: 2 / 3 / 4 / 4; min-height: 0; padding-top: clamp(10px, 4vh, 44px); justify-content: space-between; align-items: stretch; perspective: none; }
-  .hero::before { background: radial-gradient(62% 76% at 50% 22%, color-mix(in oklab, var(--hb) 36%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, #000 17%, var(--hg)), var(--hg) 86%); }
+  .hero::before { background: radial-gradient(26% 30% at 50% 86%, color-mix(in oklab, var(--a) calc(var(--sp) * 1%), transparent), transparent 72%), radial-gradient(62% 76% at 50% 22%, color-mix(in oklab, var(--hb) 36%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, #000 17%, var(--hg)), var(--hg) 86%); }
   .hud { width: 100%; padding: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
   .hud .tape { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--down) 70%, transparent)); }
   .hero .rate { width: 100%; padding: 0; margin: 18px 0 0; }

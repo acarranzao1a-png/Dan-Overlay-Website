@@ -163,7 +163,7 @@ window.DAN.files = (() => {
         song.bg = find(dir, get('BACKGROUND')) || like(/background|bg\.[a-z]+$/i);
         song.mark = find(dir, get('CDTITLE')) || like(/cdtitle/i);
         song.art = song.banner || song.bg;
-        const audio = find(dir, get('MUSIC')) || fs.find(x => SOUND.test(x.path)) || null, start = parseFloat(get('SAMPLESTART')), len = parseFloat(get('SAMPLELENGTH'));
+        const audio = find(dir, get('MUSIC')) || fs.find(x => SOUND.test(x.path) && !/-hit|-slider|-whistle|-clap|-finish/i.test(base(x.path))) || null, start = parseFloat(get('SAMPLESTART')), len = parseFloat(get('SAMPLELENGTH'));
         const folder = (base(dir).match(/\(([^)]+)\)$/) || [])[1] || '', id = `/maps/${++serial}.${ext(f.path)}`, head = ext(f.path) === 'ssc' ? t.split(/#NOTEDATA/i)[0] : t;
         list.forEach((c, index) => {
           if (c.type && c.type !== 'dance-single') return;
@@ -192,13 +192,15 @@ window.DAN.files = (() => {
         if (seen++ >= LIMIT) break;
         say?.(`Reading the folder: ${seen} of ${total}`);
         const o = osu(await text(f)), h = o.h;
-        const bg = find(dir, o.bg), audio = find(dir, h.AudioFilename), key = dir ? `${bg?.path || ''}|${h.Artist}|${h.Title}` : `${h.Artist}|${h.Title}|${h.Creator}`;
+        const bg = find(dir, o.bg), audio = find(dir, h.AudioFilename), set = String(h.SampleSet || 'normal').toLowerCase(),
+          // The map's own hit sound, when its folder brings one
+          hs = fs.find(x => new RegExp(`^${set}-hitnormal\\.(wav|ogg|mp3)$`, 'i').test(base(x.path))) || fs.find(x => /^(normal|soft|drum)-hitnormal\.(wav|ogg|mp3)$/i.test(base(x.path))) || null, key = dir ? `${bg?.path || ''}|${h.Artist}|${h.Title}` : `${h.Artist}|${h.Title}|${h.Creator}`;
         let song = songs.get(key);
         if (!song) songs.set(key, song = { title: h.Title || base(f.path), subtitle: '', artist: h.Artist || '', banner: null, bg, mark: null, art: bg, charts: [], set: h.Title || '' });
         const bpm = o.bpm, keys = Math.round(+h.CircleSize) || 0, mania = h.Mode === '3';
         song.charts.push({
           kind: 'osu', id: `/maps/${++serial}.osu`, index: 0, file: f, song, keys, mania, title: h.Title || base(f.path), subtitle: '', artist: h.Artist || '', version: h.Version || '', mapper: h.Creator || '',
-          audio, bg, bpm: o.main, preview: +h.PreviewTime > 0 ? +h.PreviewTime : 0, count: o.rows.length, r: {}, notes: async () => osuNotes(osu(await text(f))),
+          audio, bg, hit: hs, bpm: o.main, preview: +h.PreviewTime > 0 ? +h.PreviewTime : 0, count: o.rows.length, r: {}, notes: async () => osuNotes(osu(await text(f))),
           data: [['Title', h.Title], ['Title, original', h.TitleUnicode !== h.Title ? h.TitleUnicode : ''], ['Artist', h.Artist], ['Artist, original', h.ArtistUnicode !== h.Artist ? h.ArtistUnicode : ''], ['Mapper', h.Creator], ['Difficulty', h.Version], ['Source', h.Source], ['Keys', mania ? keys + 'K' : ''], ['OD', h.OverallDifficulty], ['HP', h.HPDrainRate],
           ['BPM', bpm.length ? (Math.max(...bpm) - Math.min(...bpm) > .5 ? `${+Math.min(...bpm).toFixed(2)} to ${+Math.max(...bpm).toFixed(2)}, ${bpm.length} timing points` : +bpm[0].toFixed(3) + '') : ''], ['Preview', +h.PreviewTime > 0 ? (+h.PreviewTime / 1000).toFixed(3) + ' s' : ''], ['Lead-in', +h.AudioLeadIn > 0 ? h.AudioLeadIn + ' ms' : ''], ['Beatmap ID', +h.BeatmapID > 0 ? h.BeatmapID : ''], ['Set ID', +h.BeatmapSetID > 0 ? h.BeatmapSetID : ''], ['Music', h.AudioFilename], ['Background', o.bg], ['Tags', h.Tags], ['File', base(f.path)]].filter(x => x[1])
         });

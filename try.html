@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
   <link rel="stylesheet" href="styles.css?v=19">
-  <link rel="stylesheet" href="try.css?v=19">
+  <link rel="stylesheet" href="try.css?v=21">
   <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
@@ -99,6 +99,7 @@
       <section class="deck" id="stage" aria-label="Preview and estimated result">
         <img class="deck-bg" id="deck-bg" alt="" hidden>
         <div class="scene">
+          <canvas class="vis" id="vis" aria-hidden="true"></canvas>
           <div class="sc-l">
             <img class="sc-ban" id="ban" alt="" hidden>
             <p class="sc-v" id="ver"></p>
@@ -141,15 +142,47 @@
             <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Position">
             <p><span id="now">0:00</span><span id="nps"></span><span id="dur">0:00</span></p>
           </div>
-          <div class="rate" id="rate">
-            <label for="rate-in">Rate</label>
-            <div class="rate-tr">
+        </div>
+
+        <div class="opts" id="opts">
+          <div class="opt" id="rate">
+            <div class="opt-h"><label class="opt-k" for="rate-in">Rate</label><output id="rate-o" for="rate-in">1×</output></div>
+            <div class="opt-c rate-tr">
               <input id="rate-in" type="range" min="0" max="16" step="1" value="6">
               <div class="rate-st" id="rate-st" aria-hidden="true"></div>
             </div>
           </div>
-          <div class="knob"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="50"></div>
-          <div class="knob"><label for="scr">Scroll speed</label><input type="range" id="scr" min="4" max="24" value="11"></div>
+          <div class="opt">
+            <div class="opt-h"><label class="opt-k" for="vol">Volume</label><output id="vol-o" for="vol"></output></div>
+            <div class="opt-c"><input type="range" id="vol" min="0" max="100" value="50"></div>
+          </div>
+          <div class="opt" role="group" aria-labelledby="o-dir">
+            <div class="opt-h"><span class="opt-k" id="o-dir">Scroll</span><output id="scr-o" for="scr"></output></div>
+            <div class="opt-c">
+              <input type="range" id="scr" min="4" max="24" value="11" aria-label="Scroll speed">
+              <div class="tg tg-i" id="way"><button type="button" data-d="down" aria-pressed="true" aria-label="Downscroll" title="Downscroll"><i class="ar dn" aria-hidden="true"></i></button><button type="button" data-d="up" aria-pressed="false" aria-label="Upscroll" title="Upscroll"><i class="ar" aria-hidden="true"></i></button></div>
+            </div>
+          </div>
+          <div class="opt" role="group" aria-labelledby="o-hs">
+            <div class="opt-h"><span class="opt-k" id="o-hs">Hitsounds</span><button type="button" class="sw" id="hs" aria-pressed="false"><i aria-hidden="true"></i><span>Off</span></button></div>
+            <div class="opt-c">
+              <select id="hs-k" aria-label="Hitsound">
+                <option value="map">The map's own</option><option value="click">Click</option><option value="soft">Soft</option><option value="clap">Clap</option><option value="drum">Drum</option><option value="tick">Tick</option><option value="hat">Hi-hat</option>
+              </select>
+              <input type="range" class="sl" id="hs-v" min="0" max="100" value="55" aria-label="Hitsound volume">
+            </div>
+          </div>
+          <div class="opt" role="group" aria-labelledby="o-p">
+            <div class="opt-h"><span class="opt-k" id="o-p">Pitch</span><output id="pitch-o" for="pitch">0.0 st</output></div>
+            <div class="opt-c">
+              <input type="range" class="sl" id="pitch" min="-12" max="12" step="0.1" value="0" aria-label="Pitch, in semitones">
+              <button type="button" class="sw lk" id="lock" aria-pressed="false" title="Tie the pitch to the rate, the way a record speeds up"><i aria-hidden="true"></i><span>Tied to rate</span></button>
+            </div>
+          </div>
+          <div class="opt" role="group" aria-labelledby="o-v">
+            <div class="opt-h"><span class="opt-k" id="o-v">Visualizer</span></div>
+            <div class="opt-c tg"><button type="button" id="v-bars" aria-pressed="false">Bars</button><button type="button" id="v-beat" aria-pressed="false">Beat</button></div>
+          </div>
         </div>
       </section>
     </div>
@@ -158,7 +191,7 @@
       <div class="try-2">
         <figure class="try-c">
           <figcaption><b>Strain along the map</b><span id="cap"></span></figcaption>
-          <div class="try-cv"><svg id="curve" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Strain along the map"></svg><i id="head" aria-hidden="true"></i></div>
+          <div class="try-cv"><canvas id="curve" role="img" aria-label="Strain along the map"></canvas></div>
         </figure>
         <figure class="try-m" id="skill">
           <figcaption><b>MSD per skillset</b><span id="cap-m"></span></figcaption>
@@ -199,9 +232,10 @@
 
   <script src="dans.js?v=19" defer></script>
   <script src="backdrop.js?v=19" defer></script>
-  <script src="try-files.js?v=19" defer></script>
-  <script src="try-player.js?v=19" defer></script>
-  <script src="try.js?v=19" defer></script>
+  <script src="try-files.js?v=20" defer></script>
+  <script src="try-player.js?v=21" defer></script>
+  <script src="try-vis.js?v=20" defer></script>
+  <script src="try.js?v=21" defer></script>
 </body>
 
 </html>

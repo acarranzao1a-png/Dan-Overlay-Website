@@ -27,7 +27,7 @@
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=18');
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=20');
       const E = window.ISOR_ENGINE;
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
@@ -98,7 +98,7 @@
     $('#deck').hidden = $('#acts').hidden = false;
     wheel();
     pick(fresh.find(m => !m.r[1]) || fresh[0]);
-    if (first) scrollTo({ top: 0, behavior: 'instant' });
+    if (first) requestAnimationFrame(() => scrollTo({ top: Math.max(0, scrollY + $('#deck').getBoundingClientRect().top - ($('.top').offsetHeight || 72) - 12), behavior: 'instant' }));
     if (!up) { if (!await boot()) return; up = true; }
     if (maps.length <= EAGER) for (const m of fresh) if (!m.r[1]) want(m, 1);
     if (!busy) next();
@@ -235,27 +235,28 @@
     $('#title').textContent = name; $('#title').classList.toggle('long', name.length > 22); set('#ver', inPack ? '' : m.version); set('#subt', m.subtitle);
     $('#artist').textContent = m.artist; $('#by-mus').hidden = !m.artist; $('#mapper').textContent = m.mapper; $('#by-map').hidden = !m.mapper && !m.song.mark;
     $('#data').replaceChildren(...m.data.map(([k, v]) => { const d = el('div', k === 'Tags' || k === 'File' ? 'w' : ''); d.append(el('dt', '', k), el('dd', '', String(v))); return d; })); $('#meta').hidden = false;
-    $('#kind').textContent = ''; m.len = 0; pictures(m); pack(m.group); show();
-    let notes = [], blob = null;
-    try { notes = m.kind === 'osu' && !m.mania ? [] : await m.notes(); blob = m.audio ? await F.typed(m.audio) : null; } catch { /* broken chart, or a file that is no longer there */ }
+    $('#kind').textContent = ''; m.len = 0; m.span = null; curve = null; pictures(m); pack(m.group); show();
+    let notes = [], blob = null, hs = null;
+    try { notes = m.kind === 'osu' && !m.mania ? [] : await m.notes(); blob = m.audio ? await F.typed(m.audio) : null; hs = m.hit ? await F.typed(m.hit) : null; } catch { /* broken chart, or a file that is no longer there */ }
     if (cur !== m) return;
     const ln = notes.filter(n => n.e).length, len = notes.length ? (notes.at(-1).t - notes[0].t) / 1000 : 0;
     $('#kind').textContent = [m.keys && m.keys + 'K', m.bpm && m.bpm + ' BPM', many(notes.length, 'note'), ln ? `${(ln / notes.length * 100).toFixed(ln / notes.length < .1 ? 1 : 0)}% LN` : '', clock(len)].filter(Boolean).join(', ');
-    m.len = len; m.heads = notes.length; average();
+    m.len = len; m.heads = notes.length; m.span = notes.length ? [notes[0].t, Math.max(...notes.slice(-40).map(n => Math.max(n.t, n.e)))] : null; average();
     density(notes);
     $('#big').hidden = $('#pp').disabled = !notes.length; $('#big').hidden = !notes.length;
     if (!notes.length) { play.clear(); $('#now').textContent = $('#dur').textContent = '0:00'; return; }
-    play.load(notes, m, blob, go);
+    play.load(notes, m, blob, go, hs); ways(); strain();
   }
 
   /* ---------- The preview ---------- */
-  let started = false, bars = [], peak = 1, colour = pal(0);
+  let started = false, bars = [], peak = 1, colour = pal(0), beat = false, curve = null;
+  const vis = window.DAN.vis($('#vis'), { ears: () => play.ears, bg: $('#deck-bg'), kick: s => { if (!calm.matches) back.pulse(.02 + .035 * s); } });
   const text = (id, t) => { const n = $(id); if (n.textContent !== t) n.textContent = t; };
   const play = window.DAN.player($('#field'), {
     state(s) {
       const on = s === 'play';
       if (on || s === 'pause') { $('#stage').classList.toggle('on', on); for (const b of [$('#pp'), $('#big')]) b.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
-      if (on) started = true;
+      if (on) { started = true; vis.wake(); }
       if (s === 'load') $('#snd').hidden = true;
       if (s === 'mute' || s === 'bad') { $('#snd').hidden = false; $('#snd').textContent = s === 'mute' ? 'No music file came with this map: the notes play in silence.' : 'This browser cannot play the music file: the notes play in silence.'; }
       $('#stage').classList.toggle('wait', s === 'load');
@@ -264,13 +265,16 @@
       const k = end ? t / end : 0, i = Math.min(bars.length - 1, Math.floor(k * bars.length)), L = play.notes, a = L[0]?.t || 0, len = L.length ? L.at(-1).t - a : 0;
       $('#seek').value = Math.round(k * 1000); $('#seek').setAttribute('aria-valuetext', clock(t / 1000));
       text('#now', clock(t / 1000 / rate)); text('#dur', clock(end / 1000 / rate)); text('#nps', bars.length ? `${(bars[i] * rate).toFixed(1)} notes per second` : '');
-      paint(k);
-      $('#head').style.left = len ? Math.min(100, Math.max(0, (t - a) / len * 100)) + '%' : 0;
+      paint(k); strain(t);
+      if (cur?.len && L.length) { const i0 = near(L, t - 500), i1 = near(L, t + 500); text('#cap', `${(cur.heads / cur.len * rate).toFixed(1)} notes per second on average, ${Math.round((i1 - i0) * rate)} now`); }
     },
-    hit(n) { if (!calm.matches) back.pulse(.012 + .016 * n); }
+    // Without music to listen to, the beat comes from the notes
+    hit(n) { if (beat && !play.music) back.pulse(.012 + .016 * n); },
+    span(end) { density(play.notes, end); },
+    own() { const o = $('#hs-k option[value="map"]'); o.disabled = !play.own; o.textContent = play.own ? "The map's own" : "The map's own (none here)"; }
   });
-  function density(notes) {
-    const end = Math.max(1, (notes.length ? Math.max(...notes.slice(-40).map(n => Math.max(n.t, n.e))) : 0) + 900), n = Math.min(160, Math.max(40, Math.round($('#dens').clientWidth / 6))), w = end / n;
+  function density(notes, upTo) {
+    const end = upTo || Math.max(1, (notes.length ? Math.max(...notes.slice(-40).map(n => Math.max(n.t, n.e))) : 0) + 900), n = Math.min(160, Math.max(40, Math.round($('#dens').clientWidth / 6))), w = end / n;
     bars = Array(notes.length ? n : 0).fill(0);
     for (const x of notes) if (x.t >= 0) bars[Math.min(n - 1, Math.floor(x.t / w))] += 1000 / w;
     peak = Math.max(1, ...bars); paint(0);
@@ -285,7 +289,7 @@
   for (const id of ['#pp', '#big', '#field']) $(id).addEventListener('click', () => play.toggle());
   $('#seek').addEventListener('input', e => play.seek(e.target.value / 1000 * play.end));
   const knob = (id, key, f) => { const i = $(id), set = () => { f(+i.value); i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min) * 100 + '%'); store.set(key, i.value); }; i.value = store.get(key, i.value); i.addEventListener('input', set); set(); };
-  knob('#vol', 'vol', v => { play.volume = (v / 100) ** 2; }); knob('#scr', 'scroll', v => { play.scroll = v / 10; });
+  knob('#vol', 'vol', v => { play.volume = (v / 100) ** 2; $('#vol-o').textContent = v + '%'; }); knob('#scr', 'scroll', v => { play.scroll = v / 10; $('#scr-o').textContent = (v / 10).toFixed(1); });
   addEventListener('keydown', e => {
     if (!cur || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input, button, a, summary')) return;
     const r = $('#stage').getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return;
@@ -298,7 +302,7 @@
     s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
     document.documentElement.style.backgroundColor = p.base; $('meta[name="theme-color"]').content = p.base;
     if (colour !== p) { colour = p; document.dispatchEvent(new CustomEvent('tint', { detail: p })); }
-    play.colour = p;
+    play.colour = p; vis.colour = p.a; strain();
   }
   function blank(n, tier) {
     $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--tc'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
@@ -329,28 +333,93 @@
     const top = m.keys !== 4 ? 0 : Math.max(...SKILLS.map(([k]) => o.msd?.[k] || 0));
     $('#skill').hidden = !top; $('#cap-m').textContent = top ? `${SKILLS.find(([k]) => (o.msd[k] || 0) === top)[1]} on top, ${o.msd.overall.toFixed(2)} overall` : '';
     $('#msd').replaceChildren(...SKILLS.map(([k, label]) => { const v = o.msd?.[k] || 0, li = el('li', v === top ? 'top1' : ''); li.style.setProperty('--v', Math.min(v, 45)); li.append(el('span', '', label), el('i'), el('b', '', v.toFixed(2))); return li; }));
-    const g = o.g || []; $('.try-c').hidden = g.length < 4;
-    if (g.length > 3) {
-      const x = k => (k / (g.length - 1) * 600).toFixed(1), y = v => (118 - v * 108).toFixed(1), line = g.map((v, k) => `${k ? 'L' : 'M'}${x(k)} ${y(v)}`).join('');
-      $('#curve').innerHTML = `<path class="ar" d="${line}L600 120L0 120Z"/><path class="ln" d="${line}"/>`;
-      average();
-    }
+    const g = o.gv?.length > 3 ? o.gv : o.g || []; $('.try-c').hidden = g.length < 4;
+    if (g.length > 3) { curve = o; strain(); average(); }
     ov.classList.remove('tear'); void ov.offsetWidth; $('#tier').dataset.t = name; if (t > 14) ov.classList.add('tear');
     tint(t);
   }
-  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); paint(play.end ? play.time / play.end : 0); });
+  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); paint(play.end ? play.time / play.end : 0); strain(); });
 
   /* ---------- Rate ---------- */
   const input = $('#rate-in');
   $('#rate-st').replaceChildren(...RATES.map((r, k) => { const s = el('span', '', r); s.style.setProperty('--x', k / (RATES.length - 1)); return s; }));
   let timer = 0;
   function mark() {
-    const k = +input.value; rate = RATES[k]; play.rate = rate;
-    input.style.setProperty('--p', k / (RATES.length - 1) * 100 + '%'); input.setAttribute('aria-valuetext', rate + '×');
+    const k = +input.value; rate = RATES[k]; play.rate = rate; document.dispatchEvent(new Event('rate'));
+    input.style.setProperty('--p', k / (RATES.length - 1) * 100 + '%'); input.setAttribute('aria-valuetext', rate + '×'); $('#rate-o').textContent = rate.toFixed(2) + '×';
     $('#rate-st').querySelectorAll('span').forEach((s, q) => s.classList.toggle('on', q === k));
   }
   input.addEventListener('input', () => { mark(); clearTimeout(timer); timer = setTimeout(() => cur && show(), cur && cur.r[rate] ? 0 : 180); });
   mark();
+
+  /* ---------- Strain along the map, drawn under the notes that make it ---------- */
+  // The engine samples its strain at its own corners, which crowd where the notes crowd: each sample goes at its time, not at
+  // its place in the list, or a dense stretch is drawn wide and a quiet one narrow, and the line runs ahead of the music
+  const near = (L, ms) => { let a = 0, b = L.length; while (a < b) { const m = a + b >> 1; if (L[m].t < ms) a = m + 1; else b = m; } return a; };
+  const rgba = (hex, k) => { const n = parseInt(hex.slice(1, 7), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${k})`; };
+  function strain(t = play.time) {
+    const cv = $('#curve'), o = curve, m = cur; if (!o || !m?.span || $('#more').hidden) return;
+    const D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
+    const c = cv.getContext('2d'), timed = o.gv?.length > 3 && o.gt?.length === o.gv.length, v = timed ? o.gv : o.g;
+    let x;
+    // At another rate the engine reads a map whose times are divided by it
+    if (timed) { const z = o.gt.at(-1) || 1, k = Math.abs(z * rate - m.span[1]) < Math.abs(z - m.span[1]) ? rate : 1; x = o.gt.map(q => q * k); }
+    else x = v.map((_, i) => m.span[0] + i / (v.length - 1) * (m.span[1] - m.span[0]));
+    const a = x[0], z = x.at(-1), X = q => (q - a) / (z - a || 1) * W, Y = q => H - 3 - q * (H - 12), hx = Math.max(0, Math.min(W, X(t)));
+    const line = () => { c.beginPath(); v.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(x[i]), Y(q))); }, area = () => { line(); c.lineTo(X(z), H); c.lineTo(X(a), H); c.closePath(); };
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+    area(); c.fillStyle = rgba(colour.a, .13); c.fill();
+    c.save(); c.beginPath(); c.rect(0, 0, hx, H); c.clip(); area(); c.fillStyle = rgba(colour.a, .4); c.fill(); c.restore();
+    line(); c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = colour.a; c.stroke();
+    if (t <= a || t >= z) return;
+    let i = 1; while (i < x.length - 1 && x[i] < t) i++;
+    const f = (t - x[i - 1]) / (x[i] - x[i - 1] || 1), y = Y(v[i - 1] + (v[i] - v[i - 1]) * Math.max(0, Math.min(1, f)));
+    c.fillStyle = '#f6efe8'; c.fillRect(hx - 1, 0, 2, H);
+    c.beginPath(); c.arc(hx, y, 5.5, 0, 7); c.fillStyle = colour.a; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#f6efe8'; c.stroke();
+  }
+
+  /* ---------- How it plays: scroll, hitsounds, pitch, visualizer ---------- */
+  const press = (b, v) => b.setAttribute('aria-pressed', v);
+  let way = store.get('dir', '');
+  function ways() { play.dir = way || null; const u = play.up; $('#way').querySelectorAll('button').forEach(b => press(b, (b.dataset.d === 'up') === u)); }
+  $('#way').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { way = b.dataset.d; store.set('dir', way); ways(); }));
+  ways();
+
+  const hsB = $('#hs'), hsK = $('#hs-k');
+  let hsOn = store.get('hs', '0') === '1';
+  hsK.value = store.get('hsk', 'click'); if (!hsK.value) hsK.value = 'click';
+  const hsShow = () => { press(hsB, hsOn); hsB.lastChild.textContent = hsOn ? 'On' : 'Off'; $('#opts').classList.toggle('hs-off', !hsOn); };
+  hsB.addEventListener('click', () => { hsOn = !hsOn; store.set('hs', hsOn ? '1' : '0'); play.hitsounds = { on: hsOn }; hsShow(); if (hsOn) play.preview(hsK.value); });
+  hsK.addEventListener('change', () => { store.set('hsk', hsK.value); play.hitsounds = { kind: hsK.value }; play.preview(hsK.value); });
+  knob('#hs-v', 'hsv', v => { play.hitsounds = { volume: (v / 100) ** 2 }; });
+  play.hitsounds = { on: hsOn, kind: hsK.value }; hsShow();
+
+  // Tied, the pitch is the rate's (1.5× is seven semitones up) and moving one moves the other; apart, it moves alone
+  const pin = $('#pitch'), lockB = $('#lock'), st = r => 12 * Math.log2(r);
+  let lock = store.get('lock', '0') === '1', semis = +store.get('pitch', '0') || 0;
+  function pitchShow() {
+    const v = lock ? st(rate) : semis, txt = `${v > .05 ? '+' : v < -.05 ? '−' : ''}${Math.abs(v).toFixed(1)} st`;
+    pin.value = v; pin.style.setProperty('--p', (v + 12) / 24 * 100 + '%'); pin.setAttribute('aria-valuetext', txt + (lock ? ', tied to the rate' : ''));
+    $('#pitch-o').textContent = txt; press(lockB, lock);
+  }
+  pin.addEventListener('input', () => {
+    const v = +pin.value;
+    if (lock) { let k = 0; RATES.forEach((r, i) => { if (Math.abs(st(r) - v) < Math.abs(st(RATES[k]) - v)) k = i; }); if (+input.value !== k) { input.value = k; input.dispatchEvent(new Event('input')); } }
+    else { semis = Math.round(v * 10) / 10; store.set('pitch', semis); play.pitch = { lock, semis }; }
+    pitchShow();
+  });
+  pin.addEventListener('dblclick', () => { if (lock) return; semis = 0; store.set('pitch', 0); play.pitch = { lock, semis }; pitchShow(); });
+  lockB.addEventListener('click', () => { lock = !lock; store.set('lock', lock ? '1' : '0'); play.pitch = { lock, semis }; pitchShow(); });
+  document.addEventListener('rate', pitchShow);
+  play.pitch = { lock, semis }; pitchShow();
+
+  const vb = $('#v-bars'), vt = $('#v-beat');
+  let showBars = store.get('bars', calm.matches ? '0' : '1') === '1'; beat = store.get('beat', calm.matches ? '0' : '1') === '1';
+  const visShow = () => { press(vb, showBars); press(vt, beat); vis.bars = showBars; vis.beat = beat; };
+  vb.addEventListener('click', () => { showBars = !showBars; store.set('bars', showBars ? '1' : '0'); visShow(); });
+  vt.addEventListener('click', () => { beat = !beat; store.set('beat', beat ? '1' : '0'); visShow(); });
+  visShow();
 
   /* ---------- Dropping and choosing ---------- */
   for (const i of [$('#dir'), $('#file')]) i.addEventListener('change', () => { const list = [...i.files].map(f => F.real(f)); i.value = ''; if (list.length) take(list); });
@@ -363,6 +432,6 @@
   addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; over(false); } });
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); depth = 0; over(false); if (e.dataTransfer?.items.length) take(F.dropped(e.dataTransfer)); });
-  addEventListener('resize', () => { if (cur) paint(play.end ? play.time / play.end : 0); });
+  addEventListener('resize', () => { if (cur) { paint(play.end ? play.time / play.end : 0); strain(); } });
   tint(0);
 })();
