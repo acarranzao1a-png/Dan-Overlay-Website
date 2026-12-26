@@ -1,5 +1,6 @@
-/* Draws the twelve skins from skins.js (the overlay's own HTML and CSS), one isolated frame at a time,
-   and feeds them the map selected on the page. The rules below are the ones overlay.js applies. */
+/* Draws the fifteen skins, one isolated frame at a time, and feeds them the map selected on the page.
+   The twelve of skins.js are the overlay's own HTML and CSS, moved by the rules of overlay.js, which are the ones below.
+   The three new ones run their own scripts, copied from the app (app/): they only have to be told what the app tells them. */
 window.DanSkins = (() => {
   'use strict';
   const PAL = {
@@ -13,6 +14,11 @@ window.DanSkins = (() => {
   };
   const SYM = { Alpha: 'α', Beta: 'β', Gamma: 'γ', Delta: 'δ', Epsilon: 'ε', Zeta: 'ζ', Eta: 'η', Theta: 'θ', Iota: 'ι', Kappa: 'κ' };
   const SK = { stream: ['STREAM', 'STREAM'], jumpstream: ['JS', 'STREAM'], handstream: ['HS', 'STAMINA'], stamina: ['STAM', 'STAMINA'], jackspeed: ['JACK', 'JACK'], chordjack: ['CJ', 'JACK'], technical: ['TECH', 'TECH'] };
+  const APP = [
+    { n: 14, name: 'Course', src: 'app/ui-14/index.html', L: [['expanded', 572, 320, 'Expanded'], ['collapsed', 572, 188, 'Compact']] },
+    { n: 13, name: 'Pulse', src: 'app/ui-13/index.html', L: [['expanded', 540, 340, 'Expanded'], ['collapsed', 540, 176, 'Compact']] },
+    { n: 15, name: 'Josh type shit v2', src: 'app/ui-15/index.html', L: [['default', 640, 360, 'Full']] },
+  ];
   const MOD = ['--', '-', '', '+', '++'], SUB = ['Low', 'Mid-Low', 'Mid', 'Mid-High', 'High'];
   const rgb = s => `rgb(${s})`, nums = s => s.split(',').map(Number);
   const lum = k => { const [r, g, b] = nums(k).map(c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
@@ -26,8 +32,36 @@ window.DanSkins = (() => {
   };
   const starTxt = sr => sr < 6.5 ? '#000000' : sr < 9 ? '#ffd966' : sr < 10 ? '#f6f05c' : sr < 11 ? '#ff7a69' : sr < 12 ? '#e74a95' : '#6563de';
 
+  /* The picture behind a map. The real ones belong to their songs, so each map gets a night of its own, in the colours of its dan */
+  const nights = new Map();
+  // Painted in a worker: the page never waits for it
+  const painter = async e => {
+    const { id, name, pal } = e.data;
+    const w = 960, h = 540, cv = new OffscreenCanvas(w, h), c = cv.getContext('2d', { willReadFrequently: true }), cols = pal.map(p => p.split(',').map(Number)), hot = cols.reduce((a, b) => b[0] + b[1] + b[2] > a[0] + a[1] + a[2] ? b : a), far = cols[0];
+    let r = 7; for (const x of name) r = (r * 31 + x.charCodeAt(0)) % 2147483646 + 1; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+    const mix = (a, b, k) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join()})`, deep = [7, 10, 24], y0 = h * (.5 + rnd() * .1), x0 = w * (.25 + rnd() * .5);
+    const sky = c.createLinearGradient(0, 0, 0, y0 + 60); sky.addColorStop(0, mix(deep, far, .12)); sky.addColorStop(.62, mix(deep, far, .42)); sky.addColorStop(1, mix(deep, hot, .62)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    const sun = c.createRadialGradient(x0, y0, 0, x0, y0, w * .42); sun.addColorStop(0, `rgba(${hot},.75)`); sun.addColorStop(1, `rgba(${hot},0)`); c.fillStyle = sun; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { c.globalAlpha = .1 + rnd() * .5; const q = 1 + rnd() * 1.6, x = rnd() * w, y = rnd() ** 1.5 * y0 * .8; c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.fill(); } c.globalAlpha = 1;
+    for (let l = 0; l < 4; l++) {
+      const a = [1, 2, 3].map(() => [rnd() * 6.3, .002 + rnd() * .006 * (l + 1) * .6, (34 - l * 3) * (.4 + rnd())]), top = x => y0 + l * 56 - 22 + a.reduce((q, [p, f, m]) => q + Math.sin(x * f * 2 + p) * m, 0);
+      c.fillStyle = mix(deep, l % 2 ? hot : far, .3 - l * .08); c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, top(x)); c.lineTo(w, h); c.fill();
+      for (let x = 6; x < w; x += 12) for (let k = 0; k < 7; k++) { const q = 4.2 - k * .55, y = top(x) + 6 + k * 12; c.globalAlpha = (.7 - k * .1) * (1 - l * .16); c.fillStyle = mix(hot, far, k / 6); c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.fill(); } c.globalAlpha = 1;
+    }
+    const b = await cv.convertToBlob({ type: 'image/jpeg', quality: .86 }); postMessage({ id, url: new FileReaderSync().readAsDataURL(b) });
+  };
+  let hand = null; const asked = new Map();
+  function night(name, pal) {
+    const key = name + pal; if (nights.has(key)) return nights.get(key);
+    const url = new Promise(ok => {
+      try { if (!hand) { hand = new Worker(URL.createObjectURL(new Blob([`onmessage = ${painter}`], { type: 'text/javascript' }))); hand.onmessage = ({ data: d }) => { asked.get(d.id)?.(d.url); asked.delete(d.id); }; hand.onerror = () => { asked.forEach(f => f('')); asked.clear(); }; } } catch { return ok(''); }
+      asked.set(key, ok); hand.postMessage({ id: key, name, pal });
+    });
+    if (nights.size > 8) nights.delete(nights.keys().next().value); nights.set(key, url); return url;
+  }
+
   function mount(stage, calm) {
-    const S = window.DAN_SKINS;
+    const S = [...APP, ...window.DAN_SKINS];
     let cur = -1, lay = 0, D = null, frame = null, doc = null, on = false, raf = 0, song = 0, last = 0, ni = 0, shown = 0;
     let late = false, bars = [], energy = new Float32Array(12), graph = null, tri = null, textAt = 0;
     const $ = id => doc && doc.getElementById(id);
@@ -46,9 +80,31 @@ window.DanSkins = (() => {
     function size() {
       if (!frame) return;
       const s = S[cur], [, w, h] = s.L[lay], g = getComputedStyle(stage), W = stage.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight), cap = innerWidth <= 720 ? 420 : Math.min(470, Math.max(340, innerHeight * .56));
-      const k = Math.min(innerWidth <= 720 ? 1.2 : 1.34, W / w, cap / h);
-      frame.style.cssText = `width:${w}px;height:${h}px;transform:scale(${k})`;
+      const k = Math.min(innerWidth <= 720 ? 1.2 : s.src ? 1.5 : 1.34, W / w, cap / h);
+      frame.style.cssText = s.n === 15 ? `width:${Math.floor(w * k)}px;height:${Math.ceil(h * k)}px` : `width:${w}px;height:${h}px;transform:scale(${k})`; // this one fills whatever it is given
+      tell({ zoom: s.n === 15 ? 1 : k });
       frame.parentElement.style.cssText = `width:${Math.floor(w * k)}px;height:${Math.ceil(h * k)}px`;
+    }
+
+    // The new skins are pages of their own, and are told things
+    let own = false; const tell = m => { if (own) frame.contentWindow.postMessage(m, '*'); };
+    addEventListener('message', e => {
+      if (!frame || e.source !== frame.contentWindow || e.data?.skin !== 'ready') return;
+      own = true; tell({ calm: calm(), open: S[cur].L[lay][0] === 'expanded' }); size(); send(true); tell({ run: on });
+    });
+    let sent = 0;
+    async function send(now) {
+      if (!own || !D) return;
+      const my = ++sent, picture = await night(D.t, PAL[D.dan]); if (my !== sent || !own) return;
+      const c = (window.DAN_CHARTS || {})[`${D.t}|${D.v}`], v = k => D.sk[k] || 0, id = `${D.t}|${D.v}`;
+      const kinds = [['JACK', Math.max(v('jackspeed'), v('chordjack')) * 1.03], ['TECH', v('technical') * 1.02], ['SPEED', v('stream')], ['STAMINA', Math.max(v('jumpstream'), v('handstream'), v('stamina'))]].sort((a, b) => b[1] - a[1]);
+      tell({ map: {
+        md5: id, title: D.t, artist: D.a, diff: D.v, rate: D.rate, now: now && calm(), picture,
+        msd: D.msd.toFixed(2), sr: D.sr.toFixed(2), bpm: Math.round(D.bpm), len: clock(D.len),
+        course: c ? { md5: id, available: true, marathon: false, step_ms: c.s, nps: c.n.match(/../g).map(x => parseInt(x, 36)), first_ms: c.a, last_ms: c.z, stages: [{ start: c.a, end: c.z }], breaks: c.b, timing: c.g, kiai: c.k, drops: c.d } : { md5: id, available: false, timing: [], nps: [], step_ms: 100, first_ms: 0, last_ms: D.len * D.rate },
+        dan: { category: 'REFORM 4K', danTitle: D.dan.toUpperCase(), symbol: SYM[D.dan] || D.dan.split(' ')[0], emblem: '', dp: D.dp, tierCount: D.sub + 1, tierName: SUB[D.sub], palette: PAL[D.dan].map(rgb), reformLabel: D.dan,
+          chartType: kinds[0][1] - kinds[1][1] < .02 * kinds[0][1] ? 'HYBRID' : kinds[0][0], mod: D.rate === 1 ? '' : `${D.rate > 1 ? 'DT' : 'HT'} ${D.rate}×` },
+      } });
     }
 
     function show(i, l = 0) {
@@ -56,7 +112,8 @@ window.DanSkins = (() => {
       const s = S[i], box = document.createElement('div'); box.className = 'sk-box';
       frame = document.createElement('iframe');
       frame.title = `${s.name} skin`; frame.tabIndex = -1; frame.setAttribute('scrolling', 'no'); frame.setAttribute('aria-hidden', 'true');
-      const f = frame;
+      const f = frame; own = false;
+      if (s.src) { frame.src = s.src; box.append(frame); stage.replaceChildren(box); size(); return; }
       frame.addEventListener('load', () => { if (f !== frame) return; doc = f.contentDocument; ready(); });
       frame.srcdoc = `<!doctype html><html lang="en" style="zoom:${s.zoom}"><head><meta charset="utf-8"><meta name="color-scheme" content="dark">${s.fonts.map(u => `<link rel="stylesheet" href="${u}">`).join('')}<style>${s.css}html{color-scheme:dark}html,body{background:transparent!important}.off,.off *,.off *::before,.off *::after{animation-play-state:paused!important}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style></head><body>${s.html}</body></html>`;
       box.append(frame); stage.replaceChildren(box); size();
@@ -65,7 +122,7 @@ window.DanSkins = (() => {
     function ready() {
       const R = doc.documentElement.style;
       for (const [k, v] of Object.entries({ '--cfg-blur': '12px', '--cfg-brightness': '.8235', '--logo-size': '300px', '--logo-size-cel': '222px', '--logo-opacity': '.14', '--dan-scale': '1', '--cfg-bcast-border-thick': '1px', '--cfg-bcast-border-bright': '.75', '--p2-left-width': '220px', '--p2-bar-height': '131px', '--p2-drawer-height': '180px' })) R.setProperty(k, v);
-      const panel = $('danPanel'); if (panel && cur < 3) panel.style.background = '#0b0e15';
+      const panel = $('danPanel'); if (panel && S[cur].n < 4) panel.style.background = '#0b0e15';
       const mv = $('miniViz'); if (mv) for (let i = 0; i < 12; i++) { const b = doc.createElement('div'); b.className = 'viz-bar'; mv.append(b); bars.push(b); }
       doc.documentElement.classList.toggle('off', !on);
       layout(); shown = D ? D.dp : 0;
@@ -77,6 +134,7 @@ window.DanSkins = (() => {
 
     function layout() {
       const s = S[cur], k = s.L[lay][0], n = s.n, o = $('overlay'), p = $('danPanel');
+      if (s.src) { tell({ open: k === 'expanded' }); size(); return; }
       const open = k === 'expanded';
       if (n >= 4 && n <= 6 || n === 8) (p || o).classList.toggle('is-expanded', open), o.classList.toggle('expanded', open);
       else if (n >= 10) all('.proposal-hud').forEach(e => e.classList.toggle('expanded', open));
@@ -282,9 +340,11 @@ window.DanSkins = (() => {
       show, names: S.map(s => s.name),
       layout: () => S[cur].L[lay], layouts: () => S[cur].L.length,
       cycle() { if (cur < 0 || S[cur].L.length < 2) return false; lay = (lay + 1) % S[cur].L.length; layout(); return true; },
-      feed(d) { D = d; song = 0; ni = 0; if (on || !doc) paint(); else late = true; go(); },
+      feed(d) { D = d; song = 0; ni = 0; if (S[cur]?.src) { if (on) send(); else late = true; return; } if (on || !doc) paint(); else late = true; go(); },
       run(v) {
-        on = v; doc?.documentElement.classList.toggle('off', !v);
+        on = v;
+        if (S[cur]?.src) { if (v && late) { late = false; send(); } tell({ run: v }); return; }
+        doc?.documentElement.classList.toggle('off', !v);
         if (!v) { cancelAnimationFrame(raf); raf = 0; return; }
         if (late) { late = false; paint(); }
         go();

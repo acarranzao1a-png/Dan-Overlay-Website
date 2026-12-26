@@ -15,18 +15,21 @@ window.DanCharts = (() => {
   /* Error of every map */
   // Dots spread sideways where they would cover each other (a beeswarm), a band with the middle 80% of each tier and its
   // median, and at the right edge how the errors stack up, so the four kinds of read are labelled where they are.
-  function miss(box, { T, $, $$, tip, untip, calm, signed }) {
-    const D = window.BENCHMARK_SCATTER_DATA, svg = S('svg', { 'aria-hidden': 'true' }, box), cv = document.createElement('canvas'), c = cv.getContext('2d');
-    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Error of each of the 1,280 maps against its tier');
+  function miss(box, { T, $, $$, tip, untip, calm, signed, fit: isFit }) {
+    const D = window.BENCHMARK_SCATTER_DATA, FIT = window.BENCHMARK_FULLFIT_DATA.got, svg = S('svg', { 'aria-hidden': 'true' }, box), cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Error of each of the 1,295 maps against its tier');
     box.append(cv);
-    const n = D.length, vis = new Float32Array(n).fill(1), err = D.map(r => +(r[1] - r[0]).toFixed(4)), px = new Float32Array(n);
+    // err and tx: where each map belongs. ey and px: where it is drawn now, on its way there
+    const n = D.length, vis = new Float32Array(n).fill(1), px = new Float32Array(n), tx = new Float32Array(n), ey = new Float32Array(n), read = i => fit ? FIT[i] : D[i][1];
+    let fit = isFit(), err, kind, order, trip = 0;
     let W, H, m, f = 'all', grow = calm.matches ? 1 : 0, hot = -1, base = '#050a18', ink = '#f6efe8', r = 3, side = 0;
     const X = v => m.l + (v - .5) / 18.2 * (W - m.l - m.r), Y = v => m.t + (1.75 - v) / 4.2 * (H - m.t - m.b);
     const css = () => { const s = getComputedStyle(box); base = s.getPropertyValue('--base').trim() || base; };
     // Four fixed colours from the main palette, one per kind of read
-    const BAND = [['Exact', '#0fa3d1', 'within ±0.20'], ['Close', '#8b6bff', 'within ±0.50'], ['Moderate', '#e0913f', 'within ±1.00'], ['Miss', '#ff2468', 'further']];
-    const band = e => e <= .2001 ? 0 : e <= .5001 ? 1 : e <= 1.0001 ? 2 : 3;
-    const kind = err.map(e => band(Math.abs(e))), order = [...D.keys()].sort((a, b) => kind[a] - kind[b] || Math.abs(err[a]) - Math.abs(err[b]));
+    const BAND = [['Exact', '#0fa3d1', 'within ±0.20'], ['Close', '#8b6bff', 'within ±0.50'], ['Moderate', '#d68a33', 'within ±1.00'], ['Miss', '#ea1560', 'further']];
+    const band = e => e <= .200001 ? 0 : e <= .500001 ? 1 : e <= 1.000001 ? 2 : 3;
+    const load = () => { err = D.map((r, i) => +(read(i) - r[0]).toFixed(5)); kind = err.map(e => band(Math.abs(e))); order = [...D.keys()].sort((a, b) => kind[a] - kind[b] || Math.abs(err[a]) - Math.abs(err[b])); cv.setAttribute('aria-label', `Miss of each of the 1,295 maps against its tier, ${fit ? 'Full Fit' : 'Unseen'}`); };
+    load(); ey.set(err);
     const leg = $('#l-miss'), on = i => f === 'all' || D[i][2] === f;
 
     // Each dot as far sideways as it needs to be not to cover another of the same tier, never past a third of a tier
@@ -41,7 +44,7 @@ window.DanCharts = (() => {
           if (!col.some(([x, yy]) => (x - x0 - o) ** 2 + (yy - y) ** 2 < d * d)) { dx = o; break; }
           dx = o;
         }
-        px[i] = x0 + dx; col.push([x0 + dx, y]);
+        tx[i] = x0 + dx; col.push([x0 + dx, y]);
       }
     }
     function axes() {
@@ -62,12 +65,12 @@ window.DanCharts = (() => {
       for (let t = 1; t <= 18; t++) if ((18 - t) % skip === 0) text(svg, X(t), H - 22, tickName(T, t), { 'text-anchor': 'middle', class: t > 10 ? 't-on' : '' });
       text(svg, m.l + 8, m.t + 14, 'reads too high'); text(svg, m.l + 8, H - m.b - 6, 'reads too low');
       text(svg, W - m.r, H - 2, 'dan players give it', { 'text-anchor': 'end' });
-      swarm(); paint();
+      trip++; swarm(); px.set(tx); ey.set(err); band8 = spread(); paint();
     }
     // The middle 80% of each tier and its median, from the maps on show
     function spread() {
       const by = Array.from({ length: 19 }, () => []);
-      for (let i = 0; i < n; i++) if (on(i)) by[Math.min(18, Math.max(1, Math.round(D[i][0])))].push(err[i]);
+      for (let i = 0; i < n; i++) if (on(i)) by[Math.min(18, Math.max(1, Math.round(D[i][0])))].push(ey[i]);
       const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.round(p * (a.length - 1))))];
       return by.map((a, t) => { if (a.length < 4) return null; a.sort((x, y) => x - y); return [t, q(a, .1), q(a, .5), q(a, .9)]; }).filter(Boolean);
     }
@@ -88,7 +91,7 @@ window.DanCharts = (() => {
       c.strokeStyle = 'rgba(3,6,16,.38)'; c.lineWidth = .8; c.lineJoin = 'round';
       for (const i of order) {
         const v = vis[i]; if (v < .02) continue;
-        const g = kind[i], x = px[i], y = Y(err[i] * k);
+        const g = band(Math.abs(ey[i])), x = px[i], y = Y(ey[i] * k);
         c.globalAlpha = .12 + .88 * v;
         c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y); c.lineTo(x, y + s); c.lineTo(x - s, y); c.closePath(); c.fillStyle = BAND[g][1]; c.fill(); c.stroke();
         if (g && r > 2.5) { c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * .5, y - s * .5); c.lineTo(x, y); c.lineTo(x - s * .5, y - s * .5); c.closePath(); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); }
@@ -105,7 +108,7 @@ window.DanCharts = (() => {
     let cnt = [0, 0, 0, 0], total = 1;
     function margin(k) {
       const x0 = W - side + 18, bw = side - 18 - 86, bins = new Map(); let top = 1;
-      for (let i = 0; i < n; i++) if (on(i)) { const b = Math.round(err[i] * 10); bins.set(b, (bins.get(b) || 0) + 1); }
+      for (let i = 0; i < n; i++) if (on(i)) { const b = Math.round(ey[i] * 10); bins.set(b, (bins.get(b) || 0) + 1); }
       for (const v of bins.values()) top = Math.max(top, v);
       const h = Math.max(2, (Y(0) - Y(.1)) - 1.5);
       for (const [b, v] of bins) { const e = b / 10, y = Y(e * k); c.fillStyle = BAND[band(Math.abs(e))][1]; c.globalAlpha = .9; c.fillRect(x0, y - h / 2, Math.max(1.5, v / top * bw * k), h); }
@@ -126,7 +129,7 @@ window.DanCharts = (() => {
       leg.replaceChildren(...BAND.map(([nm, col, d], i) => { const li = document.createElement('li'), x = document.createElement('b'), y = document.createElement('span'); li.style.setProperty('--c', col); x.textContent = nm; y.textContent = ` ${d}, ${cnt[i].toLocaleString('en')} (${(cnt[i] / s.length * 100).toFixed(1)}%)`; li.append(x, y); return li; }), Object.assign(document.createElement('li'), { className: 'mid', textContent: 'Shade: the middle 80% of each tier. Dashes: its median.' }));
       const pct = q => (s.filter(x => x <= q + 1e-6).length / s.length * 100).toFixed(1) + '%';
       const p = $('#n-miss'), b = t => { const e = document.createElement('b'); e.textContent = t; return e; };
-      p.replaceChildren(b(s.length.toLocaleString('en')), ` ${f === 'all' ? '' : f === 'course' ? 'course ' : f + ' '}maps. Average error `, b((s.reduce((x, y) => x + y, 0) / s.length).toFixed(4)), '. Within ±0.20: ', b(pct(.2)), '. Within ±0.50: ', b(pct(.5)), '.');
+      p.replaceChildren(fit ? 'Full Fit, ' : 'Unseen, ', b(s.length.toLocaleString('en')), ` ${f === 'all' ? '' : f === 'course' ? 'course ' : f + ' '}maps. Average miss `, b((s.reduce((x, y) => x + y, 0) / s.length).toFixed(4)), '. Within ±0.20: ', b(pct(.2)), '. Within ±0.50: ', b(pct(.5)), '.');
     }
     $$('#fil-miss button').forEach(b => b.addEventListener('click', () => {
       $$('#fil-miss button').forEach(o => o.setAttribute('aria-pressed', o === b));
@@ -134,16 +137,24 @@ window.DanCharts = (() => {
       const from = vis.slice();
       tween(calm.matches ? 1 : 320, k => { for (let i = 0; i < n; i++) vis[i] = from[i] + ((on(i) ? 1 : 0) - from[i]) * k; paint(); });
     }));
+    // The other exam: every dot slides to where that one puts it, and takes the colour of the bands it crosses
+    document.addEventListener('exam', e => {
+      fit = e.detail; load(); hot = -1; const me = ++trip; sum(); if (!W) { ey.set(err); return; }
+      const y0 = ey.slice(), x0 = px.slice(), end = () => { px.set(tx); ey.set(err); band8 = spread(); paint(); }; swarm();
+      if (!shown || calm.matches) return end();
+      const t0 = performance.now(), step = now => { if (me !== trip) return; const k = Math.min(1, (now - t0) / 950); if (k >= 1) return end(); const q = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; for (let i = 0; i < n; i++) { ey[i] = y0[i] + (err[i] - y0[i]) * q; px[i] = x0[i] + (tx[i] - x0[i]) * q; } band8 = spread(); paint(); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
     function look(e) {
       const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
       let best = 30 * 30, id = -1;
       for (let i = 0; i < n; i++) { if (vis[i] < .5) continue; const dx = px[i] - x, dy = Y(err[i]) - y, d = dx * dx + dy * dy; if (d < best) { best = d; id = i; } }
       if (id !== hot) { hot = id; paint(); }
       if (id < 0) return untip();
-      const [exp, got, pat, name] = D[id];
+      const [exp, , pat, name] = D[id], got = read(id);
       // Both scales: the overlay's DP, and the benchmark's own number (DP minus 0.5)
       const two = v => `${(v + .5).toFixed(2)} DP (${v.toFixed(2)})`;
-      tip(b.left + px[id], b.top + Y(err[id]), name, [['Players say', two(exp)], ['Estimate', two(got)], ['Off by', signed(err[id])], ['Read', BAND[kind[id]][0].toLowerCase()], ['Skillset', pat]]);
+      tip(b.left + px[id], b.top + Y(err[id]), name, [['Players say', two(exp)], [fit ? 'Full Fit' : 'Unseen', two(got)], ['Off by', signed(err[id])], ['Read', BAND[kind[id]][0].toLowerCase()], ['Skillset', pat]]);
     }
     cv.addEventListener('pointermove', look); cv.addEventListener('pointerdown', look);
     cv.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; hot = -1; untip(); paint(); });
@@ -155,17 +166,17 @@ window.DanCharts = (() => {
   }
 
   /* Distribution of the error against another engine */
-  function hist(box, { $, $$, tip, untip, calm }) {
-    const D = window.BENCHMARK_DELTA_DATA, svg = S('svg', { role: 'img', 'aria-label': 'Share of maps per error range, ISOR and another engine' }, box);
+  function hist(box, { $, $$, tip, untip, calm, fit: isFit }) {
+    const D = window.BENCHMARK_DELTA_DATA, F = window.BENCHMARK_FULLFIT_DATA, svg = S('svg', { role: 'img', 'aria-label': 'Share of maps per error range, ISOR and another engine' }, box);
     const share = k => D[k].counts.map(v => v / D[k].n * 100);
     const edge = ['below −0.8', '−0.8 to −0.6', '−0.6 to −0.4', '−0.4 to −0.2', '−0.2 to 0', '0 to +0.2', '+0.2 to +0.4', '+0.4 to +0.6', '+0.6 to +0.8', 'above +0.8'];
-    const me = share('ISOR'); let cmp = 'Koishi', cur = share(cmp), grow = calm.matches ? 1 : 0;
+    const own = share('ISOR'), studied = F.counts.map(v => v / F.n * 100); let fit = isFit(), cmp = 'Koishi', me = fit ? studied : own, cur = fit ? own : share(cmp), grow = calm.matches ? 1 : 0, trip = 0;
     const label = k => (k === 'Roxy' ? 'ROXY' : k);
     function draw() {
-      const W = box.clientWidth, H = tall(box), m = { l: 38, r: 4, t: 18, b: 44 }, top = 42;
+      const W = box.clientWidth, H = tall(box), m = { l: 38, r: 4, t: 18, b: 44 }, top = 52;
       const w = (W - m.l - m.r) / 10, X = i => m.l + i * w, Y = v => m.t + (1 - v / top) * (H - m.t - m.b);
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.replaceChildren();
-      [0, 10, 20, 30, 40].forEach(v => { S('line', { class: v ? 'gr' : 'ax', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, svg); text(svg, m.l - 8, Y(v) + 4, v + (v === 40 ? '%' : ''), { 'text-anchor': 'end' }); });
+      [0, 10, 20, 30, 40, 50].forEach(v => { S('line', { class: v ? 'gr' : 'ax', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, svg); text(svg, m.l - 8, Y(v) + 4, v + (v === 50 ? '%' : ''), { 'text-anchor': 'end' }); });
       me.forEach((v, i) => S('rect', { class: 'isor', x: X(i) + 1, width: Math.max(1, w - 2), y: Y(v * ease(grow)), height: Math.max(0, Y(0) - Y(v * ease(grow))), rx: 3 }, svg));
       S('path', { class: 'cmp', d: cur.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}L${X(i + 1)} ${Y(v)}`).join('') }, svg);
       const small = W < 460;
@@ -173,20 +184,24 @@ window.DanCharts = (() => {
       text(svg, m.l, H - 4, 'reads too low'); text(svg, W - m.r, H - 4, 'reads too high', { 'text-anchor': 'end' });
       me.forEach((v, i) => {
         const r = S('rect', { class: 'hot', x: X(i), width: w, y: m.t, height: H - m.t - m.b }, svg);
-        for (const ev of ['pointermove', 'pointerdown']) r.addEventListener(ev, e => tip(e.clientX, e.clientY, edge[i], [['ISOR', `${v.toFixed(1)}% (${D.ISOR.counts[i]})`], [label(cmp), `${share(cmp)[i].toFixed(1)}% (${D[cmp].counts[i]})`]]));
+        for (const ev of ['pointermove', 'pointerdown']) r.addEventListener(ev, e => tip(e.clientX, e.clientY, edge[i], fit ? [['Full Fit', `${studied[i].toFixed(1)}% (${F.counts[i]})`], ['Unseen', `${own[i].toFixed(1)}% (${D.ISOR.counts[i]})`]] : [['ISOR', `${own[i].toFixed(1)}% (${D.ISOR.counts[i]})`], [label(cmp), `${share(cmp)[i].toFixed(1)}% (${D[cmp].counts[i]})`]]));
         r.addEventListener('pointerleave', untip);
       });
     }
     function note() {
       const a = D.ISOR, b = D[cmp], p = $('#n-hist'), B = t => { const e = document.createElement('b'); e.textContent = t; return e; };
+      if (fit) return p.replaceChildren('Within ±0.20: Full Fit ', B(F.exact.toFixed(1) + '%'), ', Unseen ', B(a.published.exact_pct.toFixed(1) + '%'), `, of the same ${F.n.toLocaleString('en')} maps.`);
       p.replaceChildren('Within ±0.20: ISOR ', B(a.published.exact_pct.toFixed(1) + '%'), ` of ${a.n.toLocaleString('en')} maps, ${label(cmp)} `, B(b.published.exact_pct.toFixed(1) + '%'), ` of ${b.n.toLocaleString('en')}. Average lean: ISOR `, B((a.bias < 0 ? '−' : '+') + Math.abs(a.bias).toFixed(3)), `, ${label(cmp)} `, B((b.bias < 0 ? '−' : '+') + Math.abs(b.bias).toFixed(3)), '.');
     }
     $$('#fil-hist button').forEach(b => b.addEventListener('click', () => {
       $$('#fil-hist button').forEach(o => o.setAttribute('aria-pressed', o === b));
-      cmp = b.dataset.e; note();
-      const from = cur, to = share(cmp);
-      tween(calm.matches ? 1 : 420, k => { cur = to.map((v, i) => from[i] + (v - from[i]) * ease(k)); draw(); });
+      cmp = b.dataset.e; move();
     }));
+    function move() {
+      note(); const id = ++trip, a = cur, b = fit ? own : share(cmp), c = me, d = fit ? studied : own, go = (p, q, k) => q.map((v, i) => p[i] + (v - p[i]) * ease(k));
+      tween(calm.matches ? 1 : 480, k => { if (id !== trip) return; cur = go(a, b, k); me = go(c, d, k); if (box.clientWidth) draw(); });
+    }
+    document.addEventListener('exam', e => { fit = e.detail; move(); });
     note(); onWidth(box, draw);
     onSee(box, () => { if (grow < 1) tween(900, k => { grow = k; draw(); }); });
   }

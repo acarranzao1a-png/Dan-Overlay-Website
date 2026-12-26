@@ -1,0 +1,627 @@
+/* ==========================================================================
+   UI-13: PULSE  (DanOverlay 4.0)
+
+   Built from the website's own pieces: the giant DP number with its decimals
+   in the dan's colour, the five slanted ticks, the dan ruler with its pointer,
+   the Reform letters (dans 1-10 rebuilt from DDMythical's numerals), the
+   per-dan gradients of dans.js, and the website player's visualizer.
+
+   Two layouts on the same markup, switched with L:
+     Desk  (collapsed)  PC stream corner                           540 x 176
+     Stage (expanded)   band under the gameplay of a vertical stream
+                        (TikTok / Shorts; x2 = 1080 x 680)           540 x 340
+
+   skin.js sets --g (gradient stops), --a (accent), --a2 and --base for the
+   current dan and drives everything that moves.
+   ========================================================================== */
+
+:root {
+  /* DanOverlay brand palette (website "Main"), shown until the first map */
+  --g: #19bdf0, #6a4ff0 30%, #ff2468 58%, #ff6a3d 78%, #ffbe78;
+  --a: 255, 106, 61;
+  --a2: 25, 189, 240;
+  --base: 5, 10, 24;
+
+  --ink: #f6f7fb;
+  --ink-2: rgba(246, 247, 251, 0.88);     /* secondary text: light enough for a bright map background */
+  --ink-3: rgba(246, 247, 251, 0.74);
+  --line: rgba(255, 255, 255, 0.09);
+
+  --wide: 'Archivo', 'Arial Black', 'Segoe UI', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;
+  --text: 'Archivo', 'Segoe UI', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;
+  --greek: 'Segoe UI', 'Noto Sans', 'DejaVu Sans', 'Arial', sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', 'DejaVu Sans Mono', monospace;
+
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Desk geometry: one gutter everywhere, emblem as tall as the readout */
+  --gut: 16px;
+  --rule-w: 34px;
+  --step: 40px;
+  --emb: 112px;
+  --viz-h: 30px;        /* the visualizer's own strip at the foot of the card */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; }
+body {
+  background-color: transparent !important;
+  color: var(--ink);
+  font-family: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#overlay { width: 100%; height: 100%; padding: 6px; background: transparent; }
+
+/* ── Card ─────────────────────────────────────────────────────────────── */
+.px-hud {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  background: rgb(var(--base));
+  display: grid;
+  grid-template-columns: var(--rule-w) calc(var(--emb) + var(--gut) * 2) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--viz-h);
+  grid-template-areas:
+    "ruler emblem main"
+    "ruler viz    viz";
+  transition: background-color 0.6s ease;
+}
+.px-hud::after {               /* hairline frame, inside the card */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+.px-hud:not([data-mode="reform"]) { --rule-w: 0px; }
+html[data-pulse-bars="off"] .px-hud,
+html[data-pulse-bars="off"] .px-hud.expanded { --viz-h: 0px; }
+.px-hud:not([data-mode="reform"]) .px-ruler { display: none; }
+
+/* Map background: blur and brightness come from Settings > Visual */
+/* One layer for the whole background at rest.  Its parts have each their own only
+   while they pulse (skin.js, .beats): without a graphics card every layer as large
+   as the card is mixed again in every frame */
+.px-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
+.px-art { position: absolute; inset: 0; }
+.px-hud.beats .px-art { will-change: transform; }
+.px-hud.beats :is(.px-tint, .px-light, .px-kick) { will-change: opacity; }
+.px-hud:not(.beats) :is(.px-light, .px-kick) { visibility: hidden; }
+.px-art #danBg {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--cfg-blur, 12px)) brightness(var(--cfg-brightness, 0.82)) saturate(1.1);
+  opacity: 0;
+  transition: opacity 0.5s ease, filter 0.25s ease;
+}
+/* readability scrim in the dan's base colour, and the dan's light */
+.px-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(var(--base), 0.80), rgba(var(--base), 0.55) 46%, rgba(var(--base), 0.74));
+}
+/* the light of the dan behind its emblem: out while the next one is worked out */
+.px-aura {
+  position: absolute;
+  inset: 0 30% 0 0;                 /* no further than it reaches */
+  background: radial-gradient(57% 120% at calc(var(--rule-w) + var(--gut) + var(--emb) / 2) 50%, rgba(var(--a), 0.26), transparent 72%);
+  transition: opacity 0.45s ease;
+}
+.px-hud.calc .px-aura { opacity: 0; transition-duration: 0.15s; }
+
+/* the light of the background pulse (../beat/): from the borders, so the text
+   keeps its contrast */
+.px-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(74% 92% at 50% 50%, transparent 30%, color-mix(in srgb, rgb(var(--a)) 62%, #fff) 135%);
+}
+
+/* The website player's visualizer: the kick's flash, from the bottom over the whole
+   card (--kr: skin.js), and the spectrum bars, in a strip as high as they are */
+.px-kick {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: radial-gradient(80% var(--kr, 130%) at 50% 100%, rgba(var(--a), 0.30), rgba(var(--a), 0.09) 55%, transparent);
+}
+.px-vis {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 100%;
+  height: var(--viz-h);
+  pointer-events: none;
+}
+
+/* ── Dan ruler (as on the website) ────────────────────────────────────── */
+.px-ruler {
+  grid-area: ruler;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.24);
+  border-right: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+.px-ruler-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--step) * 21);
+  will-change: transform;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.34) 0 1px, transparent 1px var(--step)) right top / 11px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px calc(var(--step) / 5)) right top / 5px 100% no-repeat;
+}
+.px-r-item {
+  position: absolute;
+  left: 0;
+  right: 9px;
+  height: var(--step);
+  top: calc(var(--step) * var(--y));
+  display: grid;
+  place-items: center;
+}
+.px-r-glyph {
+  font-family: var(--wide);
+  font-weight: 900;
+  font-size: calc(var(--step) * 0.44);
+  line-height: 1;
+  background: linear-gradient(160deg, var(--ig));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0.32;
+  transition: opacity 0.5s ease, transform 0.5s var(--spring);
+}
+.px-r-glyph.gk { font-family: var(--greek); font-weight: 700; font-size: calc(var(--step) * 0.52); }
+.px-r-item.on .px-r-glyph { opacity: 1; transform: scale(1.18); }
+.px-ruler-ptr {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  pointer-events: none;
+}
+.px-ruler-ptr::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.5px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--a), 0.85));
+}
+.px-ruler-ptr::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -7px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 10px solid rgb(var(--a));
+  transition: border-color 0.5s ease;
+}
+
+/* ── Emblem ───────────────────────────────────────────────────────────── */
+.px-emblem {
+  grid-area: emblem;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+.px-emblem > * { grid-area: 1 / 1; }
+/* decorations sit on top of the emblem's centre without sizing its cell */
+.px-beam, .px-glow, .px-ring { position: absolute; inset: 0; margin: auto; }
+.px-glow {
+  width: calc(var(--emb) * 1.9);
+  height: calc(var(--emb) * 1.9);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--a), 0.62), rgba(var(--a2), 0.20) 58%, transparent);
+  opacity: 0.38;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+.px-beam {               /* landing light column (website "beam"): soft by its gradient, without a blur */
+  width: calc(var(--emb) * 0.9);
+  height: 260%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(var(--a), 0.62) 30%, rgba(var(--a), 0.2) 62%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+/* the emblem as it lands: bright and out of focus (skin.js) */
+.px-flash { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; opacity: 0; pointer-events: none; }
+.px-ring {
+  width: var(--emb);
+  height: var(--emb);
+  border-radius: 50%;
+  border: 2px solid rgba(var(--a), 0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+.px-emb {
+  position: relative;
+  width: var(--emb);
+  height: var(--emb);
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+.px-emb-img {
+  position: relative;            /* over its shadow */
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* the drum of the wait (skin.js): the whole height of the card.  Not in .px-emb,
+   which comes in from nothing when it lands */
+.px-flow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+.px-emb-img[hidden], .px-emb-txt[hidden] { display: none; }
+/* its shadow, drawn once (skin.js) */
+.px-shade { position: absolute; left: -25%; top: calc(-25% + 6px); width: 150%; height: 150%; opacity: 0.45; pointer-events: none; }
+.px-emb:has(.px-emb-img[hidden]) .px-shade { display: none; }
+.px-emb-img, .px-emb-txt, .px-shade { transition: opacity 0.14s linear; }
+.px-hud.calc :is(.px-emb-img, .px-emb-txt, .px-shade) { opacity: 0; }
+.px-hud.calc .px-glow { opacity: 0; transition: opacity 0.15s linear; }
+
+/* Sublevel marks on the emblem: LOW −−, MID-LOW −, MID none, MID-HIGH +,
+   HIGH ++.  Solid shapes in the dan's gradient with the emblems' dark
+   outline; inside .px-emb so they beat with it.  They take the emblem's own
+   effect (data-fx): a shine, the red smear of η θ ι, κ's RGB glitch. */
+.px-marks {
+  position: absolute;
+  top: -3%;
+  right: -7%;
+  z-index: 1;
+  transform: skewX(-12deg);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.px-marks[hidden] { display: none; }
+/* they stick out: letter and marks are centred together, clear of the number */
+.px-emb:has(.px-marks:not([hidden])) { left: calc(var(--emb) * -0.06); }
+.px-hud.calc .px-marks { opacity: 0; }
+.px-ink { display: flex; align-items: center; gap: calc(var(--emb) * 0.06); }
+.px-m { position: relative; display: block; width: calc(var(--emb) * 0.2); height: calc(var(--emb) * 0.2); }
+/* the outline is a larger copy of the shape: as five drop shadows it was worked out
+   again in every frame the emblem moved, and in every step of the shine */
+.px-m::before { content: ""; position: absolute; inset: -1.7px; background: #08060e; }
+.px-m::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--g)); }
+.px-m.plus::before { clip-path: polygon(calc(36% - 1.2px) 0, calc(64% + 1.2px) 0, calc(64% + 1.2px) calc(36% - 1.2px), 100% calc(36% - 1.2px), 100% calc(64% + 1.2px), calc(64% + 1.2px) calc(64% + 1.2px), calc(64% + 1.2px) 100%, calc(36% - 1.2px) 100%, calc(36% - 1.2px) calc(64% + 1.2px), 0 calc(64% + 1.2px), 0 calc(36% - 1.2px), calc(36% - 1.2px) calc(36% - 1.2px)); }
+.px-m.plus::after { clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%); }
+.px-m.minus::before { clip-path: polygon(0 calc(36% - 1.2px), 100% calc(36% - 1.2px), 100% calc(64% + 1.2px), 0 calc(64% + 1.2px)); }
+.px-m.minus::after { clip-path: polygon(0 36%, 100% 36%, 100% 64%, 0 64%); opacity: 0.78; }
+.px-marks[data-fx="shine"] .px-m::after { background-size: 300% 100%; animation: pxMarkShine 2.8s linear infinite; }
+.px-marks[data-fx="rgb"] {
+  filter: drop-shadow(2px 0 0 rgba(255, 40, 90, 0.75)) drop-shadow(-2px 0 0 rgba(40, 240, 255, 0.75));
+  animation: pxMarkRgb 2.6s steps(1) infinite;
+}
+.px-marks[data-fx="smear"] {
+  filter: drop-shadow(3px 0 1.5px rgba(255, 40, 30, 0.55)) drop-shadow(-2px 0 2px rgba(120, 0, 0, 0.6));
+  animation: pxMarkSmear 3.2s steps(1) infinite;
+}
+@keyframes pxMarkShine { from { background-position: 0 0; } to { background-position: 300% 0; } }
+@keyframes pxMarkRgb {
+  0%, 86%, 100% { transform: skewX(-12deg); clip-path: none; }
+  88% { transform: skewX(-12deg) translateX(3px); clip-path: inset(0 0 45% 0); }
+  92% { transform: skewX(-12deg) translateX(-2px); clip-path: inset(40% 0 0 0); }
+}
+@keyframes pxMarkSmear {
+  0%, 90%, 100% { transform: skewX(-12deg); opacity: 1; }
+  92% { transform: skewX(-12deg) translateX(-4px); opacity: 0.55; }
+  95% { transform: skewX(-12deg) translateX(2px); }
+}
+
+/* Text emblem (Celestial, Signicial, Shoegazer, LN, 7K): the Reform-letter
+   look, the gradient inside a heavy black outline */
+.px-emb-txt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-family: var(--wide);
+  font-weight: 900;
+  font-stretch: 110%;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  font-size: calc(var(--emb) * 0.70);
+}
+.px-emb-txt > span { grid-area: 1 / 1; position: relative; }
+.px-emb-txt .o {
+  z-index: 0;
+  color: #000;
+  -webkit-text-stroke: calc(var(--emb) * 0.085) #000;
+  text-shadow: 0 0 calc(var(--emb) * 0.05) rgba(0, 0, 0, 0.8);
+}
+.px-emb-txt .f {
+  z-index: 1;
+  background: linear-gradient(135deg, var(--g));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.px-emb-txt[data-len="2"] { font-size: calc(var(--emb) * 0.56); }
+.px-emb-txt[data-len="3"] { font-size: calc(var(--emb) * 0.42); }
+.px-emb-txt[data-len="4"] { font-size: calc(var(--emb) * 0.33); }
+.px-emb-txt[data-len="5"],
+.px-emb-txt[data-len="6"] { font-size: calc(var(--emb) * 0.27); }
+.px-emb-txt.gk { font-family: var(--greek); font-weight: 800; }
+
+/* ── Readout ──────────────────────────────────────────────────────────── */
+.px-main {
+  grid-area: main;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  align-self: center;
+  height: var(--emb);              /* same height as the emblem: one block */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-right: calc(var(--gut) + 2px);
+}
+.px-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.px-dp {
+  font-family: var(--wide);
+  font-weight: 900;
+  font-size: 44px;
+  line-height: 0.80;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.px-dp-dec { font-size: 0.5em; letter-spacing: -0.03em; color: rgb(var(--a)); transition: color 0.5s ease; }
+/* the rate of the map, next to the number: Etterna white, osu! its mod's colour */
+.px-mod {
+  margin-left: 9px;
+  font: 800 12px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: #f4f6fb;
+  text-shadow: 0 1px 2px rgb(5, 10, 24), 0 0 3px rgba(5, 10, 24, 0.9), 0 0 7px rgba(5, 10, 24, 0.75);
+}
+.px-mod[data-mod="DT"] { color: #ffc24a; }
+.px-mod[data-mod="NC"] { color: #d3b0ff; }
+.px-mod[data-mod="HT"] { color: #7be9f8; }
+.px-mod, .px-tier-name, .px-cat { transition: opacity 0.3s ease 0.2s, transform 0.4s var(--out) 0.2s; }
+.px-hud.calc :is(.px-mod, .px-tier-name, .px-cat) { opacity: 0; transition: opacity 0.12s linear; }
+.px-hud.calc .px-tier-name { transform: translateY(5px); }
+
+.px-tier { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.px-ticks { display: flex; gap: 4px; padding-right: 2px; }
+.px-ticks i {
+  display: block;
+  width: 15px;
+  height: 9px;
+  border-radius: 2px;
+  transform: skewX(-20deg);
+  background: rgba(255, 255, 255, 0.13);
+  transition: background-color 0.3s ease, transform 0.4s var(--spring);
+}
+.px-ticks i:nth-child(2) { transition-delay: 55ms; }
+.px-ticks i:nth-child(3) { transition-delay: 110ms; }
+.px-ticks i:nth-child(4) { transition-delay: 165ms; }
+.px-ticks i:nth-child(5) { transition-delay: 220ms; }
+.px-ticks i.on { background: rgb(var(--a)); }
+.px-tier-name {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+/* the small text over the map's picture; the text-only mode has its own edge */
+html:not(.compat-transparent-text) :is(.px-tier-name, .px-cat, .px-title, .px-artist, .px-metric) {
+  text-shadow: 0 1px 3px rgba(5, 10, 24, 0.95), 0 0 6px rgba(5, 10, 24, 0.70);
+}
+
+.px-name-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.px-name {
+  min-width: 0;
+  font-family: var(--wide);
+  font-weight: 900;
+  font-stretch: 108%;
+  font-size: 23px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(90deg, var(--g));
+  background-size: 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+  padding-right: 0.06em;
+}
+
+.px-cat {
+  flex: none;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.px-hud[data-mode="reform"] .px-cat { display: none; }
+
+.px-map {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-width: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.px-map-text { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.px-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  text-overflow: ellipsis;
+}
+.px-sub { display: flex; align-items: center; gap: 9px; min-width: 0; white-space: nowrap; }
+
+/* Difficulty: gradient-bordered chip; a long name runs through it in a loop */
+.px-diff {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 64%;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgb(var(--base)), rgb(var(--base))) padding-box,
+    linear-gradient(90deg, var(--g)) border-box;
+}
+.px-diff[hidden] { display: none; }
+.px-diff-track { display: inline-flex; gap: 2.2em; white-space: nowrap; will-change: transform; }
+.px-diff.scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+.px-diff.scroll .px-diff-track { animation: pxMarquee var(--dur, 8s) linear infinite; }
+@keyframes pxMarquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(-1 * var(--dist, 100px))); }
+}
+.px-artist {
+  min-width: 0;
+  flex: 1 1 0;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  text-overflow: ellipsis;
+}
+.px-metric { flex: none; display: grid; justify-items: end; gap: 3px; }
+.px-msd-row { display: flex; align-items: baseline; gap: 5px; }
+.px-msd {
+  font-family: var(--wide);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.px-msd-lbl {
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgb(var(--a));
+}
+.px-sec { font-family: var(--mono); font-weight: 600; font-size: 9px; letter-spacing: 0.08em; color: var(--ink-3); }
+.px-sec span { color: var(--ink-2); }
+
+/* Idle (before the first map): brand logo, no ruler, no numbers */
+.px-hud[data-mode="idle"] .px-top,
+.px-hud[data-mode="idle"] .px-metric { display: none; }
+.px-hud[data-mode="idle"] .px-main { justify-content: center; gap: 10px; }
+
+/* ── Stage (expanded): band under the gameplay of a vertical stream ─────── */
+.px-hud.expanded {
+  --gut: 20px;
+  --rule-w: 46px;
+  --step: 60px;
+  --emb: 152px;
+  border-radius: 24px;
+  grid-template-columns: var(--rule-w) calc(var(--emb) + var(--gut) * 2) minmax(0, 1fr);
+  --viz-h: 62px;
+  grid-template-rows: 1fr auto auto auto 1fr auto var(--viz-h);
+  grid-template-areas:
+    "ruler emblem ."
+    "ruler emblem dp"
+    "ruler emblem name"
+    "ruler emblem tier"
+    "ruler emblem ."
+    "ruler map    map"
+    "ruler viz    viz";
+}
+.px-hud.expanded:not([data-mode="reform"]) { --rule-w: 0px; }
+/* website hero order: number, name, ticks + sublevel */
+.px-hud.expanded .px-main,
+.px-hud.expanded .px-top { display: contents; }
+.px-hud.expanded .px-emblem { grid-row: 1 / 6; }
+.px-hud.expanded .px-dp,
+.px-hud.expanded .px-name-row,
+.px-hud.expanded .px-tier,
+.px-hud.expanded .px-map { position: relative; z-index: 2; }
+.px-hud.expanded .px-dp { grid-area: dp; font-size: 84px; padding-top: 6px; }
+.px-hud.expanded .px-mod { font-size: 17px; margin-left: 14px; }
+.px-hud.expanded .px-name-row { grid-area: name; margin: 10px var(--gut) 0 0; }
+.px-hud.expanded .px-name { font-size: 40px; }
+.px-hud.expanded .px-cat { font-size: 11px; }
+.px-hud.expanded .px-tier {
+  grid-area: tier;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.px-hud.expanded .px-ticks { gap: 6px; }
+.px-hud.expanded .px-ticks i { width: 24px; height: 14px; }
+.px-hud.expanded .px-tier-name { font-size: 15px; }
+.px-hud.expanded .px-map {
+  grid-area: map;
+  margin: 0 var(--gut) 6px;
+  padding-top: 14px;
+  gap: 20px;
+}
+.px-hud.expanded .px-map-text { gap: 9px; }
+.px-hud.expanded .px-title { font-size: 21px; }
+.px-hud.expanded .px-diff { font-size: 15px; padding: 6px 13px; border-radius: 7px; border-width: 2px; }
+.px-hud.expanded .px-artist { font-size: 14px; }
+.px-hud.expanded .px-msd { font-size: 38px; }
+.px-hud.expanded .px-msd-lbl { font-size: 12px; }
+.px-hud.expanded .px-sec { font-size: 11px; }
+.px-hud.expanded .px-ruler-ptr::after { top: -9px; border-top-width: 9px; border-bottom-width: 9px; border-right-width: 13px; }
+.px-hud.expanded[data-mode="idle"] .px-name-row { grid-area: dp; align-self: end; }
+.px-hud.expanded[data-mode="idle"] :is(.px-dp, .px-tier) { display: none; }
+
+/* ── Moments ──────────────────────────────────────────────────────────── */
+/* analysing: the ticks follow the ruler (skin.js) */
+.px-hud.calc .px-ticks i { background: rgba(255, 255, 255, 0.72); transition: background-color 0.15s linear; }
+
+/* "Reduce Motion" in the settings: everything jumps to where it ends.  Not
+   "animation: none": an element that fades in would then never show. */
+html.reduce-motion .px-hud * {
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important; transition-delay: 0s !important;
+}

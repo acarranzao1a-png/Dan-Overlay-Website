@@ -1,21 +1,20 @@
 {
   "meta": {
-    "descripcion": "Snapshot canonico de los benchmarks del sitio, recomputado desde los CSVs.",
-    "high_pool": 1114,
-    "full_pool": 1280,
-    "canon_pool": 60,
-    "fuente": "results/*.csv del VSRG-DanEstimation-Benchmark; canon segun la submission publicada",
-    "updated": "2026-11-29"
+    "high_pool": 1129,
+    "full_pool": 1295,
+    "note": "ISOR = ISOR Rewrite 4.0, Unseen (held-out by song). ISOR_fullfit = the shipped model on maps it was trained with: never quote it alone.",
+    "source": "src/08_isor_engine/ISOR_Rewrite_*.csv; results/*.csv of Leo_Black's benchmark, 2026-12-18",
+    "updated": "2026-12-23"
   },
   "high": {
     "ISOR": {
-      "valid": 1114,
-      "mae": 0.1655,
-      "rmse": 0.2446,
-      "exact": 72.8,
-      "close": 96.41,
-      "moderate": 3.05,
-      "miss": 0.54
+      "valid": 1129,
+      "mae": 0.1651,
+      "rmse": 0.2248,
+      "exact": 70.68,
+      "close": 96.63,
+      "moderate": 3.1,
+      "miss": 0.27
     },
     "Koishi": {
       "valid": 1096,
@@ -27,78 +26,87 @@
       "miss": 0.09
     },
     "XDC1": {
-      "valid": 1102,
-      "mae": 0.1717,
-      "rmse": 0.2314,
-      "exact": 67.97,
-      "close": 95.74,
-      "moderate": 3.99,
+      "valid": 1127,
+      "mae": 0.1725,
+      "rmse": 0.2325,
+      "exact": 67.61,
+      "close": 95.65,
+      "moderate": 4.08,
       "miss": 0.27
     },
     "Mixed": {
-      "valid": 1103,
-      "mae": 0.1699,
-      "rmse": 0.2275,
-      "exact": 69.72,
-      "close": 96.01,
-      "moderate": 3.9,
+      "valid": 1129,
+      "mae": 0.1709,
+      "rmse": 0.2294,
+      "exact": 69.62,
+      "close": 95.66,
+      "moderate": 4.25,
       "miss": 0.09
     },
     "ROXY": {
-      "valid": 1096,
-      "mae": 0.198,
-      "rmse": 0.274,
-      "exact": 63.78,
-      "close": 94.98,
-      "moderate": 4.47,
-      "miss": 0.55
+      "valid": 1120,
+      "mae": 0.1991,
+      "rmse": 0.2791,
+      "exact": 63.75,
+      "close": 94.82,
+      "moderate": 4.55,
+      "miss": 0.62
     },
     "Azusa": {
-      "valid": 1101,
-      "mae": 0.2183,
-      "rmse": 0.3085,
-      "exact": 59.13,
-      "close": 93.28,
-      "moderate": 5.27,
-      "miss": 1.45
+      "valid": 1127,
+      "mae": 0.2207,
+      "rmse": 0.3154,
+      "exact": 59.09,
+      "close": 92.99,
+      "moderate": 5.32,
+      "miss": 1.69
     },
     "Daniel": {
-      "valid": 1099,
-      "mae": 0.4088,
-      "rmse": 0.4809,
-      "exact": 23.38,
-      "close": 67.52,
-      "moderate": 30.39,
-      "miss": 2.09
+      "valid": 1123,
+      "mae": 0.4095,
+      "rmse": 0.482,
+      "exact": 23.51,
+      "close": 67.23,
+      "moderate": 30.63,
+      "miss": 2.14
     },
     "Sunny": {
-      "valid": 1103,
-      "mae": 0.5156,
-      "rmse": 0.6797,
-      "exact": 36.17,
-      "close": 57.21,
-      "moderate": 34.72,
-      "miss": 8.07
+      "valid": 1129,
+      "mae": 0.5203,
+      "rmse": 0.6898,
+      "exact": 35.87,
+      "close": 57.13,
+      "moderate": 34.63,
+      "miss": 8.24
     },
     "Companella": {
-      "valid": 1103,
-      "mae": 0.3666,
-      "rmse": 0.5061,
-      "exact": 38.98,
-      "close": 76.97,
-      "moderate": 17.59,
-      "miss": 5.44
+      "valid": 1129,
+      "mae": 0.367,
+      "rmse": 0.5075,
+      "exact": 39.24,
+      "close": 76.88,
+      "moderate": 17.54,
+      "miss": 5.58
+    },
+    "ISOR_fullfit": {
+      "valid": 1129,
+      "mae": 0.0806,
+      "rmse": 0.1197,
+      "exact": 90.97,
+      "close": 99.29,
+      "moderate": 0.71,
+      "miss": 0.0
     }
   },
   "full": {
     "ISOR": {
-      "valid": 1280,
-      "mae": 0.195,
-      "rmse": 0.2949,
-      "exact": 68.12,
-      "close": 92.89,
-      "moderate": 5.78,
-      "miss": 1.33
+      "valid": 1295,
+      "mae": 0.2025,
+      "rmse": 0.2972,
+      "exact": 65.25,
+      "close": 92.74,
+      "moderate": 5.79,
+      "miss": 1.47
     },
     "Koishi": {
       "valid": 1106,
@@ -110,126 +118,84 @@
       "miss": 0.09
     },
     "XDC1": {
-      "valid": 1144,
-      "mae": 0.1803,
-      "rmse": 0.2498,
-      "exact": 66.87,
-      "close": 94.67,
-      "moderate": 4.81,
-      "miss": 0.52
+      "valid": 1171,
+      "mae": 0.1825,
+      "rmse": 0.2568,
+      "exact": 66.44,
+      "close": 94.53,
+      "moderate": 4.87,
+      "miss": 0.6
     },
     "Mixed": {
-      "valid": 1262,
-      "mae": 0.2075,
-      "rmse": 0.302,
-      "exact": 65.06,
-      "close": 91.2,
-      "moderate": 7.53,
-      "miss": 1.27
+      "valid": 1295,
+      "mae": 0.2122,
+      "rmse": 0.314,
+      "exact": 64.71,
+      "close": 90.58,
+      "moderate": 7.95,
+      "miss": 1.47
     },
     "ROXY": {
-      "valid": 1119,
-      "mae": 0.2093,
-      "rmse": 0.2966,
-      "exact": 62.65,
-      "close": 93.66,
-      "moderate": 5.0,
-      "miss": 1.34
+      "valid": 1145,
+      "mae": 0.2118,
+      "rmse": 0.3068,
+      "exact": 62.53,
+      "close": 93.45,
+      "moderate": 5.07,
+      "miss": 1.48
     },
     "Azusa": {
-      "valid": 1260,
-      "mae": 0.2555,
-      "rmse": 0.3713,
-      "exact": 55.32,
-      "close": 88.33,
-      "moderate": 8.97,
-      "miss": 2.7
+      "valid": 1293,
+      "mae": 0.2617,
+      "rmse": 0.3854,
+      "exact": 55.07,
+      "close": 87.78,
+      "moderate": 9.05,
+      "miss": 3.17
     },
     "Daniel": {
-      "valid": 1140,
-      "mae": 0.4216,
-      "rmse": 0.5012,
-      "exact": 22.72,
-      "close": 66.4,
-      "moderate": 30.44,
-      "miss": 3.16
+      "valid": 1166,
+      "mae": 0.4228,
+      "rmse": 0.5031,
+      "exact": 22.81,
+      "close": 66.12,
+      "moderate": 30.62,
+      "miss": 3.26
     },
     "Sunny": {
-      "valid": 1262,
-      "mae": 0.5563,
-      "rmse": 0.7452,
-      "exact": 35.1,
-      "close": 55.07,
-      "moderate": 33.52,
-      "miss": 11.41
+      "valid": 1295,
+      "mae": 0.5693,
+      "rmse": 0.7723,
+      "exact": 34.67,
+      "close": 54.75,
+      "moderate": 33.36,
+      "miss": 11.89
     },
     "Companella": {
-      "valid": 1262,
-      "mae": 0.4276,
-      "rmse": 0.6408,
-      "exact": 37.08,
-      "close": 73.06,
-      "moderate": 18.86,
-      "miss": 8.08
-    }
-  },
-  "canon": {
-    "ISOR": {
-      "valid": 60,
-      "mae": 0.3213,
-      "rmse": 0.4503,
-      "exact": 40.0,
-      "close": 85.0
+      "valid": 1295,
+      "mae": 0.4327,
+      "rmse": 0.6518,
+      "exact": 37.14,
+      "close": 72.82,
+      "moderate": 18.76,
+      "miss": 8.42
     },
-    "ROXY": {
-      "valid": 46,
-      "mae": 0.2435,
-      "rmse": 0.3231,
-      "exact": 56.5,
-      "close": 93.5
-    },
-    "Daniel": {
-      "valid": 51,
-      "mae": 0.3235,
-      "rmse": 0.4286,
-      "exact": 39.2,
-      "close": 78.4
-    },
-    "Mixed": {
-      "valid": 60,
-      "mae": 0.3433,
-      "rmse": 0.5199,
-      "exact": 51.7,
-      "close": 83.3
-    },
-    "Sunny": {
-      "valid": 60,
-      "mae": 0.345,
-      "rmse": 0.5074,
-      "exact": 56.7,
-      "close": 70.0
-    },
-    "Azusa": {
-      "valid": 60,
-      "mae": 0.3552,
-      "rmse": 0.4762,
-      "exact": 38.3,
-      "close": 78.3
-    },
-    "Companella": {
-      "valid": 60,
-      "mae": 0.7313,
-      "rmse": 1.0728,
-      "exact": 35.0,
-      "close": 58.3
+    "ISOR_fullfit": {
+      "valid": 1295,
+      "mae": 0.091,
+      "rmse": 0.1509,
+      "exact": 88.88,
+      "close": 98.22,
+      "moderate": 1.62,
+      "miss": 0.15
     }
   },
   "stacks": {
     "ISOR": [
-      72.8,
-      23.61,
-      3.05,
-      0.54
+      70.68,
+      25.95,
+      3.1,
+      0.27
     ],
     "Koishi": [
       71.53,
@@ -238,132 +204,238 @@
       0.09
     ],
     "Mixed": [
-      69.72,
-      26.29,
-      3.9,
+      69.62,
+      26.04,
+      4.25,
       0.09
     ],
     "ROXY": [
-      63.78,
-      31.2,
-      4.47,
-      0.55
+      63.75,
+      31.07,
+      4.55,
+      0.62
     ],
     "Azusa": [
-      59.13,
-      34.15,
-      5.27,
-      1.45
+      59.09,
+      33.9,
+      5.32,
+      1.69
     ],
     "Daniel": [
-      23.38,
-      44.14,
-      30.39,
-      2.09
+      23.51,
+      43.72,
+      30.63,
+      2.14
     ]
   },
   "h2h": {
     "Koishi": {
       "n": 1106,
-      "mae_isor": 0.1617,
+      "mae_isor": 0.1662,
       "mae_opp": 0.154,
-      "wins": 532,
-      "losses": 542,
-      "ties": 32
+      "wins": 552,
+      "losses": 554,
+      "ties": 0
     },
     "XDC1": {
-      "n": 1144,
-      "mae_isor": 0.1674,
-      "mae_opp": 0.1803,
-      "wins": 574,
-      "losses": 525,
-      "ties": 45
+      "n": 1171,
+      "mae_isor": 0.1742,
+      "mae_opp": 0.1825,
+      "wins": 627,
+      "losses": 544,
+      "ties": 0
     },
     "Mixed": {
-      "n": 1262,
-      "mae_isor": 0.1864,
-      "mae_opp": 0.2075,
-      "wins": 682,
-      "losses": 543,
-      "ties": 37
+      "n": 1295,
+      "mae_isor": 0.2025,
+      "mae_opp": 0.2122,
+      "wins": 692,
+      "losses": 603,
+      "ties": 0
     },
     "ROXY": {
-      "n": 1119,
-      "mae_isor": 0.1656,
-      "mae_opp": 0.2093,
-      "wins": 666,
-      "losses": 411,
-      "ties": 42
+      "n": 1145,
+      "mae_isor": 0.1722,
+      "mae_opp": 0.2118,
+      "wins": 659,
+      "losses": 486,
+      "ties": 0
     },
     "Azusa": {
-      "n": 1260,
-      "mae_isor": 0.1862,
-      "mae_opp": 0.2555,
-      "wins": 747,
-      "losses": 466,
-      "ties": 47
+      "n": 1293,
+      "mae_isor": 0.2024,
+      "mae_opp": 0.2617,
+      "wins": 765,
+      "losses": 528,
+      "ties": 0
     },
     "Daniel": {
-      "n": 1140,
-      "mae_isor": 0.1679,
-      "mae_opp": 0.4216,
-      "wins": 934,
-      "losses": 194,
-      "ties": 12
+      "n": 1166,
+      "mae_isor": 0.1738,
+      "mae_opp": 0.4228,
+      "wins": 946,
+      "losses": 220,
+      "ties": 0
     },
     "Sunny": {
-      "n": 1262,
-      "mae_isor": 0.1864,
-      "mae_opp": 0.5563,
-      "wins": 977,
-      "losses": 279,
-      "ties": 6
+      "n": 1295,
+      "mae_isor": 0.2025,
+      "mae_opp": 0.5693,
+      "wins": 1002,
+      "losses": 293,
+      "ties": 0
     },
     "Companella": {
-      "n": 1262,
-      "mae_isor": 0.1864,
-      "mae_opp": 0.4276,
-      "wins": 924,
-      "losses": 314,
-      "ties": 24
+      "n": 1295,
+      "mae_isor": 0.2025,
+      "mae_opp": 0.4327,
+      "wins": 921,
+      "losses": 374,
+      "ties": 0
     }
   },
   "patterns": {
     "jack": {
       "valid": 364,
-      "mae": 0.1679,
-      "rmse": 0.2667,
-      "exact": 75.0,
-      "close": 96.7,
-      "moderate": 2.2,
-      "miss": 1.1
+      "mae": 0.1567,
+      "rmse": 0.2072,
+      "exact": 72.53,
+      "close": 98.35,
+      "moderate": 1.65,
+      "miss": 0.0
     },
     "speed": {
-      "valid": 247,
-      "mae": 0.1761,
-      "rmse": 0.239,
-      "exact": 65.59,
-      "close": 95.95,
-      "moderate": 4.05,
+      "valid": 262,
+      "mae": 0.1864,
+      "rmse": 0.2472,
+      "exact": 64.5,
+      "close": 94.27,
+      "moderate": 5.73,
       "miss": 0.0
     },
     "stamina": {
       "valid": 283,
-      "mae": 0.1379,
-      "rmse": 0.2019,
-      "exact": 80.92,
-      "close": 97.88,
+      "mae": 0.1433,
+      "rmse": 0.2083,
+      "exact": 77.03,
+      "close": 97.53,
       "moderate": 1.77,
-      "miss": 0.35
+      "miss": 0.71
     },
     "tech": {
       "valid": 208,
-      "mae": 0.1797,
-      "rmse": 0.2592,
-      "exact": 69.23,
-      "close": 94.23,
-      "moderate": 5.29,
+      "mae": 0.1784,
+      "rmse": 0.2415,
+      "exact": 67.79,
+      "close": 95.67,
+      "moderate": 3.85,
       "miss": 0.48
     }
-  }
+  },
+  "bands": {
+    "1st to 7th": {
+      "valid": 76,
+      "mae": 0.4387,
+      "rmse": 0.5496,
+      "exact": 23.68,
+      "close": 72.37,
+      "moderate": 18.42,
+      "miss": 9.21
+    },
+    "8th and 9th": {
+      "valid": 27,
+      "mae": 0.5721,
+      "rmse": 0.7491,
+      "exact": 33.33,
+      "close": 51.85,
+      "moderate": 25.93,
+      "miss": 22.22
+    },
+    "10th to Beta": {
+      "valid": 146,
+      "mae": 0.3622,
+      "rmse": 0.4742,
+      "exact": 39.04,
+      "close": 76.03,
+      "moderate": 20.55,
+      "miss": 3.42
+    },
+    "Gamma and Delta": {
+      "valid": 872,
+      "mae": 0.1404,
+      "rmse": 0.1845,
+      "exact": 76.03,
+      "close": 98.62,
+      "moderate": 1.26,
+      "miss": 0.11
+    },
+    "Epsilon and Zeta": {
+      "valid": 153,
+      "mae": 0.2057,
+      "rmse": 0.2626,
+      "exact": 58.17,
+      "close": 94.77,
+      "moderate": 5.23,
+      "miss": 0.0
+    },
+    "Eta and Theta": {
+      "valid": 21,
+      "mae": 0.314,
+      "rmse": 0.3901,
+      "exact": 42.86,
+      "close": 76.19,
+      "moderate": 23.81,
+      "miss": 0.0
+    }
+  },
+  "worst": [
+    {
+      "name": "Nexon - Pulse Resonance",
+      "players_dp": 11.3,
+      "players": 10.8,
+      "said_dp": 9.48,
+      "said": 8.98,
+      "error": -1.82
+    },
+    {
+      "name": "Anguish(8)",
+      "players_dp": 8.5,
+      "players": 8.0,
+      "said_dp": 10.19,
+      "said": 9.69,
+      "error": 1.69
+    },
+    {
+      "name": "Koi Kou Enishi(rg3v3)",
+      "players_dp": 4.1,
+      "players": 3.6,
+      "said_dp": 5.66,
+      "said": 5.16,
+      "error": 1.56
+    },
+    {
+      "name": "Trickstarz",
+      "players_dp": 8.5,
+      "players": 8.0,
+      "said_dp": 10.02,
+      "said": 9.52,
+      "error": 1.52
+    },
+    {
+      "name": "I Love It(lynessa)",
+      "players_dp": 11.0,
+      "players": 10.5,
+      "said_dp": 12.4,
+      "said": 11.9,
+      "error": 1.4
+    },
+    {
+      "name": "Tommorow Perfume",
+      "players_dp": 1.5,
+      "players": 1.0,
+      "said_dp": 2.85,
+      "said": 2.35,
+      "error": 1.35
+    }
+  ]
 }

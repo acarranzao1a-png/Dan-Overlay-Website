@@ -1,4 +1,4 @@
-/* Put ISOR to the test. The engine (isor-engine.js) runs in a worker, so the page never freezes and no file leaves the browser.
+/* Put ISOR to the test. The engine (isor-engine.js and isor-engine.zip) runs in a worker, so the page never freezes and no file leaves the browser.
    try-files.js reads what is dropped, try-player.js plays it; this file puts both on screen and asks the engine. */
 (() => {
   'use strict';
@@ -23,12 +23,23 @@
   const back = window.DAN.backdrop(pal(0), []);
 
   /* ---------- The engine ---------- */
+  // 13 MB, only when the first map is dropped, and kept for the next visit
+  async function engine(E) {
+    const url = `${E.zip}?v=${E.version}`, box = await caches?.open('isor-engine').catch(() => null), kept = await box?.match(url).catch(() => null);
+    if (kept) return kept.arrayBuffer();
+    const r = await fetch(url); if (!r.ok) throw new Error(url);
+    const all = new Uint8Array(E.size), from = r.body.getReader(); let n = 0;
+    for (let x; !(x = await from.read()).done;) { if (n + x.value.length > E.size) throw new Error('size'); all.set(x.value, n); n += x.value.length; say(`Downloading the engine, ${Math.round(n / 1e6)} of ${Math.round(E.size / 1e6)} MB`, 1); }
+    if (n !== E.size) throw new Error('size');
+    if (box) { for (const k of await box.keys()) await box.delete(k); await box.put(url, new Response(all.slice())).catch(() => { /* no room for it */ }); }
+    return all.buffer;
+  }
   const script = src => new Promise((ok, no) => { const s = el('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s); });
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=20');
-      const E = window.ISOR_ENGINE;
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=22');
+      const E = window.ISOR_ENGINE, zip = await engine(E);
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
         worker.onerror = e => no(new Error(e.message));
@@ -39,13 +50,14 @@
           else if (d.type === 'reading') done(d, d.out);
           else if (d.type === 'fail' && d.for === 'read') done(d, { error: 'no_result' });
         };
-        worker.postMessage({ type: 'boot', py: PY, eng: { glue: E.glue, wasm: E.wasm, zip: E.zip } });
+        worker.postMessage({ type: 'boot', py: PY, eng: { glue: E.glue, wasm: E.wasm, zip } }, [zip]);
       });
       window.ISOR_ENGINE = { loaded: true, ...E };
       return true;
     })().catch(() => {
       ready = null; worker?.terminate();
-      say('The engine could not start. It needs a connection to cdn.jsdelivr.net the first time: check it and drop the map again. The preview works without it.');
+      say(location.protocol === 'file:' ? 'A page opened from a file cannot load the engine. Run "python -m http.server" in its folder and open http://localhost:8000/try.html. The preview works without it.'
+        : 'The engine could not start. It needs a connection the first time: check it and drop the map again. The preview works without it.');
       return false;
     });
   }
@@ -326,8 +338,8 @@
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
     $('#let').hidden = t < 11 || !reform; if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
     $('#live').textContent = `${m.title} ${rate}×: ${o.dp.toFixed(2)}, ${name} ${SUB[s]}`;
-    const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy;
-    if (legacy) w.textContent = m.keys === 7 ? 'Read by the legacy engine: ISOR does not cover 7K.' : 'Read by the legacy engine: ISOR only covers 4K rice, and more than 18% of this map is LN.';
+    const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy; $('#by').textContent = legacy ? 'Estimated by the older engine' : 'Estimated by ISOR 4.0';
+    if (legacy) w.textContent = m.keys === 7 ? 'Read by the older engine: ISOR does not cover 7K.' : 'Read by the older engine: ISOR covers 4K rice and hybrids, and more than 18% of this map is LN.';
     $('#d-bm').textContent = legacy && m.keys !== 4 ? '–' : (o.dp - .5).toFixed(2);
     $('#d-sr').textContent = (o.sr || 0).toFixed(2) + '★'; $('#d-msd').textContent = o.msd && o.msd.overall && m.keys === 4 ? o.msd.overall.toFixed(2) : '–';
     const top = m.keys !== 4 ? 0 : Math.max(...SKILLS.map(([k]) => o.msd?.[k] || 0));

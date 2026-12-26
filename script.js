@@ -2,6 +2,14 @@
 (() => {
   'use strict';
 
+  // The release: version, files and sizes live here and nowhere else
+  const REL = {
+    version: '4.0',
+    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0/',
+    win: { file: 'DanOverlay.4.0.exe', size: '44 MB', needs: 'Windows 10 and 11, one .exe' },
+    linux: { file: 'DanOverlay-4.0-linux-x64.tar.gz', size: '191 MB', needs: 'x64, glibc 2.38 or newer' },
+  };
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement;
@@ -42,7 +50,7 @@
     const s = el('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s);
   });
 
-  /* ---------- Hero: the playfield ---------- */
+  /* ---------- The maps ---------- */
   // Real notes from each map's .osu file, in real time. The rate is the only thing that changes their speed.
   const decode = m => {
     if (m.notes) return m.notes;
@@ -51,180 +59,16 @@
       const [gap, rest] = row.split('.'), [mask, ...holds] = rest.split('~'), ends = {};
       t += parseInt(gap, 36);
       for (const h of holds) ends[h[0]] = t + parseInt(h.slice(1), 36);
-      for (let l = 0; l < 4; l++) if (parseInt(mask, 16) >> l & 1) m.notes.push({ t, l, e: ends[l] || 0, x: 0 });
+      for (let l = 0; l < 4; l++) if (parseInt(mask, 16) >> l & 1) m.notes.push({ t, l, e: ends[l] || 0, x: -1 });
     }
     return m.notes;
   };
   const SPAN = 16000;
 
-  const road = (() => {
-    const cv = $('#hw'), hero = $('#hero'), stage = $('#stage'), btn = $('#play');
-    const c = cv.getContext('2d');
-    const LOOK = 946; // ms of song between the horizon and the line: the chart keeps its shape and the rate sets how fast it comes
-    let W = 0, H = 0, G = null, raf = 0, seen = true, last = 0, playing = false, slept = false, touched = performance.now();
-    let map = null, notes = [], ni = 0, song = 0, rate = 1, fx = [], holds = [], vx = 0, vxT = 0;
-    const light = [0, 0, 0, 0];
-    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-    const ink = [246, 239, 232];
-    let A = rgb(pal(14).a), At = A;
-    const rgba = (k, o) => `rgba(${k[0] | 0},${k[1] | 0},${k[2] | 0},${o})`;
-    const mix = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
+  // The road itself is in launch.js, and this is what is asked of it: load, rate, strike and visible
+  const road = window.DAN.road;
 
-    function fit() {
-      const h = hero.getBoundingClientRect(), s = stage.getBoundingClientRect();
-      const wide = innerWidth > 1080, dpr = Math.min(devicePixelRatio || 1, wide ? 1.5 : 1.75);
-      W = h.width; H = h.height;
-      cv.width = W * dpr; cv.height = H * dpr;
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const x = s.left - h.left, y = s.top - h.top;
-      G = wide
-        ? { cx: W / 2, jy: y + s.height - 92, hy: (y + s.height) * .02, lw: clamp(W * .068, 72, 116), k: .3, far: 7.4 }
-        : { cx: x + s.width / 2, jy: y + s.height - 88, hy: y + 30, lw: clamp(s.width * .215, 66, 132), k: .34, far: 8 };
-      G.wide = wide; G.near = wide ? -.6 : -.4; G.top = Math.max(0, y - 40);
-      G.cut = y + s.height * .2; G.veil = c.createLinearGradient(0, y - 6, 0, G.cut); G.veil.addColorStop(0, 'rgba(0,0,0,1)'); G.veil.addColorStop(1, 'rgba(0,0,0,0)');
-      vxT = vx = G.cx;
-      draw();
-    }
-    const px = (l, d) => vx + (G.cx + (l - 2) * G.lw - vx) / (1 + G.k * d);
-    const py = d => G.hy + (G.jy - G.hy) / (1 + G.k * d);
-    const quad = (l0, l1, d0, d1) => {
-      c.beginPath(); c.moveTo(px(l0, d0), py(d0)); c.lineTo(px(l1, d0), py(d0));
-      c.lineTo(px(l1, d1), py(d1)); c.lineTo(px(l0, d1), py(d1)); c.closePath();
-    };
-    const fade = (y0, y1, k, o) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, rgba(k, o)); g.addColorStop(1, rgba(k, 0)); return g; };
-
-    function draw() {
-      if (!G) return;
-      const { far, lw, jy } = G, at = t => (t - song) / LOOK * far;
-      c.clearRect(0, 0, W, H);
-      quad(0, 4, G.near, far); c.fillStyle = fade(H, py(far), [6, 4, 8], .78); c.fill();
-      for (let l = 0; l < 4; l++) if (light[l] > .01) { quad(l, l + 1, 0, far * .7); c.fillStyle = fade(jy, py(far * .7), A, .55 * light[l]); c.fill(); }
-      c.lineWidth = 1.5;
-      for (let l = 0; l <= 4; l++) {
-        c.strokeStyle = fade(H, py(far), l % 4 ? ink : A, l % 4 ? .2 : .7);
-        c.beginPath(); c.moveTo(px(l, G.near), py(G.near)); c.lineTo(px(l, far), py(far)); c.stroke();
-      }
-      if (map) {
-        const [o, b] = map.b;
-        for (let k = Math.ceil((song - o) / b), n = 0; n < 40; k++, n++) {
-          const d = at(o + k * b); if (d > far) break;
-          c.strokeStyle = rgba(ink, (k % 4 ? .07 : .2) * clamp((far - d) / 5, 0, 1));
-          c.beginPath(); c.moveTo(px(0, d), py(d)); c.lineTo(px(4, d), py(d)); c.stroke();
-        }
-      }
-      for (let l = 0; l < 4; l++) {
-        quad(l + .07, l + .93, -.25, -.045);
-        c.fillStyle = light[l] > .02 ? rgba(mix(A, ink, light[l] * .5), .2 + .8 * light[l]) : rgba(ink, .07); c.fill();
-        c.strokeStyle = rgba(ink, .34); c.lineWidth = 1.5; c.stroke();
-        if (fine.matches) {
-          c.fillStyle = light[l] > .4 ? '#150c08' : rgba(ink, .8);
-          c.font = '750 17px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText('DFJK'[l], px(l + .5, -.15), py(-.148));
-        }
-      }
-      for (const h of holds) { const d = Math.min(far, at(h.e)); if (d > 0) { quad(h.l + .2, h.l + .8, 0, d); c.fillStyle = rgba(h.l % 3 ? ink : A, .5); c.fill(); } }
-      c.fillStyle = rgba(mix(A, ink, .35), .95);
-      c.fillRect(px(0, 0), jy - 2, px(4, 0) - px(0, 0), 4);
-
-      let z = ni; while (z < notes.length && at(notes[z].t) < far) z++;
-      for (let i = z; i-- > ni;) {
-        const n = notes[i]; if (n.x) continue;
-        const d = at(n.t), o = clamp((far - d) / 3.2, 0, 1), k = n.l % 3 ? ink : A;
-        c.globalAlpha = o;
-        if (n.e) { quad(n.l + .2, n.l + .8, d, Math.min(far, at(n.e))); c.fillStyle = rgba(k, .42); c.fill(); }
-        quad(n.l + .06, n.l + .94, d - .042, d); c.fillStyle = rgba(mix(k, [10, 6, 12], .5), 1); c.fill();
-        quad(n.l + .06, n.l + .94, d, d + .115); c.fillStyle = rgba(k, 1); c.fill();
-        quad(n.l + .06, n.l + .94, d + .093, d + .115); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
-      }
-      c.globalAlpha = 1;
-      for (const f of fx) {
-        const e = f.e, x = px(f.l + .5, 0), w = lw * (.55 + e * .75);
-        c.fillStyle = rgba(mix(ink, A, e), (1 - e) * f.s);
-        c.fillRect(x - w / 2, jy - 6 * (1 - e) - 3, w, 12 * (1 - e) + 4);
-        for (let i = 0; i < f.p.length; i++) {
-          const [a, v] = f.p[i], q = 1 - (1 - e) * (1 - e);
-          c.fillStyle = rgba(i % 2 ? ink : A, (1 - e) * f.s);
-          c.fillRect(x + Math.cos(a) * v * q - 3, jy - Math.abs(Math.sin(a)) * v * 1.5 * q - 2, 7, 4);
-        }
-      }
-      // The notes come out from under the title instead of crossing it
-      if (G.wide) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = G.veil; c.fillRect(0, 0, W, G.cut); c.globalCompositeOperation = 'source-over'; }
-    }
-
-    function hit(l, s) {
-      light[l] = Math.max(light[l], s);
-      if (fx.length < 26) fx.push({ l, s, e: 0, p: Array.from({ length: s > .8 ? 9 : 2 }, () => [Math.random() * Math.PI, 26 + Math.random() * 70 * s]) });
-    }
-    const rewind = () => { song = -700 * rate; ni = 0; holds = []; for (const n of notes) n.x = 0; };
-
-    function step(now) {
-      raf = 0;
-      const dt = Math.min(48, now - (last || now)); last = now;
-      if (playing) {
-        song += dt * rate;
-        while (ni < notes.length && notes[ni].t <= song) { const n = notes[ni++]; if (!n.x) { hit(n.l, .7); if (n.e) holds.push(n); } }
-        holds = holds.filter(h => { if (h.e <= song) return false; light[h.l] = Math.max(light[h.l], .6); return true; });
-        if (song > SPAN + 500 * rate) rewind();
-        if (now - touched > 60000) { slept = true; set(false); }
-      }
-      const s = dt / 1000;
-      for (let l = 0; l < 4; l++) light[l] *= Math.exp(-s / .11);
-      for (const f of fx) f.e += s / .34;
-      fx = fx.filter(f => f.e < 1);
-      const k = 1 - Math.exp(-s * 7);
-      A = mix(A, At, k); vx += (vxT - vx) * k;
-      draw();
-      if (seen && !document.hidden && (playing || fx.length || light.some(v => v > .02) || Math.abs(vx - vxT) > .5 || A.some((v, q) => Math.abs(v - At[q]) > 1.5))) raf = requestAnimationFrame(step);
-    }
-    const wake = () => { if (!raf && seen && G) { last = 0; raf = requestAnimationFrame(step); } };
-    function set(v) { playing = v; btn.setAttribute('aria-label', v ? 'Pause the notes' : 'Play the notes'); btn.classList.toggle('paused', !v); wake(); }
-    btn.addEventListener('click', () => { slept = false; set(!playing); });
-
-    function strike(l) {
-      let best = -1, gap = 150;
-      for (let i = ni; i < notes.length && (notes[i].t - song) / rate < 150; i++) if (notes[i].l === l && !notes[i].x && (notes[i].t - song) / rate < gap) { gap = (notes[i].t - song) / rate; best = i; }
-      if (best >= 0) notes[best].x = 1;
-      hit(l, best >= 0 ? 1.15 : .8); wake();
-    }
-    const laneAt = (x, y) => {
-      const h = hero.getBoundingClientRect(), d = (x - h.left - px(0, 0)) / (px(4, 0) - px(0, 0)) * 4;
-      return d > -.6 && d < 4.6 && y - h.top > 80 ? clamp(Math.floor(d), 0, 3) : -1;
-    };
-
-    document.addEventListener('tint', e => { At = rgb(e.detail.a); wake(); });
-    document.addEventListener('visibilitychange', wake);
-    new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) wake(); }).observe(hero);
-    new ResizeObserver(fit).observe(stage);
-    addEventListener('resize', fit);
-    document.fonts?.ready.then(() => draw());
-    // After a minute without anyone there, it stops; the first sign of life resumes it
-    const alive = () => { touched = performance.now(); if (slept) { slept = false; set(true); } };
-    for (const e of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchmove']) addEventListener(e, alive, { passive: true });
-
-    const ov = $('#ov');
-    hero.addEventListener('pointermove', e => {
-      if (!fine.matches || calm.matches || !G.wide) return;
-      const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-      vxT = G.cx - x * 90; wake();
-      ov.style.transform = `translate3d(${x * 14}px, ${y * 10}px, 0)`;
-    });
-    hero.addEventListener('pointerleave', () => { vxT = G.cx; ov.style.transform = ''; wake(); });
-    hero.addEventListener('pointerdown', e => {
-      if (e.target.closest('a, button, input, .ov, .rate')) return;
-      const l = laneAt(e.clientX, e.clientY);
-      if (l >= 0) strike(l);
-    });
-    return {
-      load(m) { if (m === map) return; map = m; notes = decode(m); rewind(); if (calm.matches) { song = 1200; ni = Math.max(0, notes.findIndex(n => n.t > song)); } draw(); },
-      rate(r) { rate = r; wake(); },
-      start() { if (!calm.matches) set(true); else { set(false); draw(); } },
-      strike, visible: () => seen,
-      // position in the excerpt (ms), rate and notes hit so far
-      state: cv.state = () => ({ song, rate, ni, playing }),
-    };
-  })();
-
-  /* ---------- Hero: the reading ---------- */
+  /* ---------- What dan is this map? ---------- */
   // maps.js: each map read by the engine at the same list of rates. The benchmark's scale is the overlay's DP minus 0.5.
   const MAPS = window.DAN_MAPS || [], SHOWN = 5;
   const SKILLS = ['stream', 'jumpstream', 'handstream', 'stamina', 'jackspeed', 'chordjack', 'technical'];
@@ -247,7 +91,7 @@
     $$('#ov-ticks i').forEach((i, k) => i.style.setProperty('--k', k));
     picks.forEach((b, k) => b.style.setProperty('--k', k));
     const RATES = MAPS.length ? MAPS[0].r.map(r => r[0]) : [1], home = RATES.indexOf(1.1);
-    let map = 0, at = home;
+    let map = 0, at = home, on = null;
 
     function show() {
       const m = MAPS[map], [rate, dp, said, msd, sr, j, sk, ms] = m.r[at];
@@ -269,7 +113,7 @@
       $('#ov-live').textContent = `${m.t} ${rate}×: ${dp.toFixed(2)}, ${name} ${SUB[sub]}`;
       ov.classList.remove('tear');
       if (tier > 14) { void ov.offsetWidth; ov.classList.add('tear'); }
-      paint(tier); dial.set(dp); road.load(m); road.rate(rate);
+      paint(tier); dial.set(dp); if (m !== on) { on = m; road.load(decode(m), m.b); } road.rate(rate);
       for (let i = 0; i < SHOWN && i < MAPS.length; i++) {
         const k = tierOf(MAPS[i].r[at][1]), im = $('img', picks[i]), n = $('.st-n', picks[i]);
         im.hidden = k < 11; n.hidden = k > 10; n.textContent = k;
@@ -301,16 +145,15 @@
     picks.forEach((b, k) => b.addEventListener('click', () => { stop(); pick(k); }));
     input.addEventListener('input', () => { stop(); go(+input.value); });
 
-    // Opening: the first map climbs through the rates, β to δ
-    let timers = [];
+    // The first time someone gets there, the map climbs through the rates, β to δ
+    let timers = [], climbed = false;
     const stop = () => { timers.forEach(clearTimeout); timers = []; $('#ov-live').setAttribute('aria-live', 'polite'); };
-    function open() {
-      if (!MAPS.length) return;
-      const from = RATES.indexOf(.9);
-      if (calm.matches || scrollY > 300 || location.hash.length > 1) go(home);
-      else { go(from); for (let i = from + 1; i <= home; i++) timers.push(setTimeout(() => go(i), 420 + (i - from) * 340)); }
-      road.start();
-    }
+    document.addEventListener('beat', e => {
+      if (e.detail !== 'dan' || climbed || !MAPS.length) return;
+      climbed = true; if (calm.matches || at !== home) return;
+      const from = RATES.indexOf(.9); go(from); for (let i = from + 1; i <= home; i++) timers.push(setTimeout(() => go(i), 700 + (i - from) * 330));
+    });
+    const open = () => { if (MAPS.length) go(home); };
     // Used by the skins: the next map of the whole list
     return { open, next() { stop(); const n = (map + 1) % MAPS.length; map = n; picks.forEach((b, i) => b.setAttribute('aria-pressed', i === Math.min(n, SHOWN))); if (n >= SHOWN) $('small', picks[SHOWN]).textContent = MAPS[n].t; show(); } };
   })();
@@ -394,6 +237,9 @@
   const skins = (() => {
     const tabs = $$('#sk [role=tab]'), stage = $('#sk-live'), btn = $('#sk-l'), note = $('#sk-note');
     const NOTE = [
+      'The one you start with: the note density of the whole map, with you moving through it. In Dan Reform marathons it follows every stage.',
+      'The emblem beats with the song, over a visualizer. The song of its map is not here, so its bars follow the notes.',
+      'The dan as big as it gets, to fill a stream. One map melts into the next: press “next map”. Its pulse is optional, and on here.',
       'The map\'s own art behind it (left dark here), and the MSD where you can\'t miss it. Three layouts.',
       'The original bar: map on the left, dan in the middle, numbers on the right.',
       'Note density of the whole chart with a playhead. Inspired by the Daniel overlay.',
@@ -433,15 +279,16 @@
       data = e.detail; view?.feed(data);
       $('#sk-map').textContent = `${data.t} ${data.rate}×`;
     });
-    const near = new IntersectionObserver(es => {
-      if (!es.some(e => e.isIntersecting)) return;
-      near.disconnect();
-      Promise.all([load('skins.js?v=19'), load('skins-live.js?v=19')]).then(() => {
-        view = window.DanSkins.mount(stage, () => calm.matches);
-        if (data) view.feed(data);
-        view.run(seen); go(cur);
-      });
-    }, { rootMargin: '900px 0px' });
+    // Opened a little before it is seen, or in a quiet moment of the last stops of the road, so nobody notices it being opened
+    let opened = null; const quiet = f => (window.requestIdleCallback || setTimeout)(f);
+    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=1'), load('skins-live.js?v=22')]);
+    const wake = () => opened ||= get().then(() => {
+      view = window.DanSkins.mount(stage, () => calm.matches);
+      if (data) view.feed(data);
+      view.run(seen); go(cur);
+    });
+    document.addEventListener('beat', e => { if (e.detail === 'window') quiet(get); if (e.detail === 'heavy') quiet(wake); });
+    const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); wake(); } }, { rootMargin: '900px 0px' });
     near.observe($('#sk'));
     new IntersectionObserver(e => { seen = e[0].isIntersecting; view?.run(seen); }, { threshold: .15 }).observe($('#sk'));
     document.addEventListener('visibilitychange', () => view?.run(seen && !document.hidden));
@@ -462,7 +309,8 @@
       ['09-iota', 'Boogie 1.85×', 'Iota Low, tech. 52.0 NPS sustained, 83.3 peak.', 19],
       ['10-kappa', 'Magus night fever 1.35×', 'Kappa Mid-High, tech. 53.4 NPS sustained, 66.7 peak.', 20],
     ];
-    const sec = $('#charts'), a = $('#pg .zoom'), base = $('#pg-a'), wipe = $('#pg-w'), top = $('#pg-b'), cap = $('#cap'), dots = $$('#pg-l button');
+    const sec = $('#charts'); if (!sec) return { press: () => false }; // out until its pictures are made with the 4.0 engine
+    const a = $('#pg .zoom'), base = $('#pg-a'), wipe = $('#pg-w'), top = $('#pg-b'), cap = $('#cap'), dots = $$('#pg-l button');
     let i = 0, seen = false, busy = false, queued = -1;
     const dress = p => { sec.style.setProperty('--a', p.a); sec.style.setProperty('--base', p.base); };
     dress(pal(CH[0][3])); document.addEventListener('palette', () => dress(pal(CH[i][3])));
@@ -573,22 +421,6 @@
     tb.addEventListener('pointerleave', () => { hover = false; });
   })();
 
-  window.DAN.backdrop(pal(tint), $$('#hero, .pressg, .dl'));
-
-  /* ---------- Engine lanes ---------- */
-  (() => {
-    const lanes = $$('.lane');
-    const on = l => lanes.forEach(n => n.classList.toggle('on', n === l));
-    lanes.forEach(l => {
-      l.addEventListener('pointerenter', e => e.pointerType === 'mouse' && on(l));
-      l.addEventListener('click', () => on(l));
-      l.addEventListener('focus', () => on(l));
-    });
-    // On phones there is no hover: the lane crossing the middle of the screen lights up
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && innerWidth <= 860) on(e.target); }), { rootMargin: '-48% 0px -48% 0px' });
-    lanes.forEach(l => io.observe(l));
-  })();
-
   /* ---------- Accuracy: sets, sorting, tooltips ---------- */
   const tipBox = $('#tip');
   function tip(x, y, title, rows) {
@@ -601,9 +433,8 @@
   // A finger leaves as soon as it lifts: there the tooltip stays until the next tap or scroll
   const untip = e => { if (!e?.pointerType || e.pointerType === 'mouse') tipBox.hidden = true; };
   $$('[data-tip]').forEach(n => {
-    const [title, ...p] = n.dataset.tip.split('|'), rows = [];
-    for (let i = 0; i < p.length; i += 2) rows.push([p[i], p[i + 1]]);
-    for (const ev of ['pointermove', 'pointerdown']) n.addEventListener(ev, e => tip(e.clientX, e.clientY, title, rows));
+    const show = e => { const [title, ...p] = n.dataset.tip.split('|'), rows = []; for (let i = 0; i < p.length; i += 2) rows.push([p[i], p[i + 1]]); tip(e.clientX, e.clientY, title, rows); };
+    for (const ev of ['pointermove', 'pointerdown']) n.addEventListener(ev, show);
     n.addEventListener('pointerleave', untip);
   });
   addEventListener('scroll', untip, { passive: true });
@@ -624,31 +455,70 @@
         if (k) { e.preventDefault(); const n = tabs[(i + k + tabs.length) % tabs.length]; n.focus(); n.click(); }
       });
     });
-    $$('.eng').forEach(table => {
-      const body = table.tBodies[0];
-      $$('thead button', table).forEach(b => b.addEventListener('click', () => {
-        const th = b.parentElement, c = +b.dataset.c, was = th.getAttribute('aria-sort');
-        const dir = was ? (was === 'ascending' ? -1 : 1) : +b.dataset.dir;
-        $$('th', table).forEach(t => t.removeAttribute('aria-sort'));
-        th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
-        const rows = [...body.rows], top = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
-        rows.sort((p, q) => dir * (p.cells[c].dataset.v - q.cells[c].dataset.v)).forEach(r => body.append(r));
-        if (!calm.matches) rows.forEach((r, k) => {
-          const d = top.get(r) - r.getBoundingClientRect().top;
-          if (d) r.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, delay: k * 18, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    /* Rows that change places are seen moving */
+    const glide = (rows, change) => {
+      const top = new Map(rows.map(r => [r, r.getBoundingClientRect().top])); change();
+      if (!calm.matches) rows.forEach((r, k) => {
+        const d = top.get(r) - r.getBoundingClientRect().top;
+        if (d) r.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, delay: k * 18, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+      });
+    };
+    const sorted = table => {
+      const th = $('[aria-sort]', table), c = +$('button', th).dataset.c, dir = th.getAttribute('aria-sort') === 'ascending' ? 1 : -1, body = table.tBodies[1];
+      [...body.rows].sort((p, q) => dir * (p.cells[c].dataset.v - q.cells[c].dataset.v)).forEach(r => body.append(r));
+    };
+    $$('.eng').forEach(table => $$('thead button', table).forEach(b => b.addEventListener('click', () => {
+      const th = b.parentElement, was = th.getAttribute('aria-sort'), dir = was ? (was === 'ascending' ? -1 : 1) : +b.dataset.dir;
+      $$('th', table).forEach(t => t.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
+      glide([...table.tBodies[1].rows], () => sorted(table));
+    })));
+
+    /* Unseen or Full Fit. The second is never ranked against anyone: ISOR's row leaves the list while it is on */
+    const sec = $('#benchmarks'), picks = $$('#exam button'), mine = $$('.eng .me').map(r => ({
+      r, table: r.closest('table'), own: { cells: [...r.cells].map(c => c.dataset.v), text: [...r.cells].map(c => c.textContent), bar: $('.bar > span', r).style.cssText, tip: r.cells[1].dataset.tip },
+      why: (() => { const t = el('tr', 'why'), d = el('td', '', 'Out of the list: ISOR had already studied these maps. The white mark is where it lands Unseen.'); d.colSpan = 5; t.append(d); return t; })(),
+    }));
+    $$('.mode').forEach(m => { m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Unseen or Full Fit'); for (const [k, t] of [['unseen', 'Unseen'], ['fit', 'Full Fit']]) { const b = el('button', '', t); b.type = 'button'; b.dataset.m = k; picks.push(b); m.append(b); } });
+    const dress = ({ r, table, own, why }, fit) => {
+      const [name, bar, half, miss] = r.cells, span = $('.bar > span', r), [e, c, m, x, mae, rmse] = r.dataset.fit.split('|');
+      if (fit) {
+        const was = el('u'); was.style.left = own.cells[1] + '%';
+        name.append(el('small', '', 'Full Fit')); span.append(was);
+        span.style.cssText = `--pe:${e};--pc:${(c - e).toFixed(2)};--pm:${m};--px:${x}`; $('b', bar).textContent = (+e).toFixed(1) + '%';
+        half.textContent = (+c).toFixed(1) + '%'; miss.textContent = mae;
+        bar.dataset.tip = `ISOR 4.0, Full Fit|Within ±0.20|${(+e).toFixed(2)}%|Within ±0.50|${(+c).toFixed(2)}%|Within ±1.00|${(+c + +m).toFixed(2)}%|Average miss|${mae}|RMSE|${rmse}`;
+        table.tBodies[0].append(r, why);
+      } else {
+        $('small', name).remove(); $('u', span).remove(); span.style.cssText = own.bar; $('b', bar).textContent = own.text[1]; half.textContent = own.text[2]; miss.textContent = own.text[3]; bar.dataset.tip = own.tip;
+        why.remove(); table.tBodies[1].append(r); sorted(table);
+      }
+    };
+    const press = () => picks.forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (sec.dataset.exam || 'unseen')));
+    const pick = v => {
+      if (v === (sec.dataset.exam || 'unseen')) return;
+      const fit = v === 'fit'; untip(); sec.dataset.exam = v; press();
+      mine.forEach(m => { const rows = [...m.table.tBodies].flatMap(b => [...b.rows]), go = () => dress(m, fit); m.table.offsetParent ? glide(rows, go) : go(); });
+      $$('.mini .me').forEach(li => {
+        const ul = li.parentElement, i = $('i', li), b = $('b', li); li.dataset.own ||= b.textContent;
+        glide([...ul.children], () => {
+          const n = fit ? li.dataset.fit : li.dataset.own; i.style.setProperty('--v', n); b.textContent = n;
+          if (fit) ul.prepend(li); else { const v = q => +$('b', q).textContent; [...ul.children].sort((p, q) => v(p) - v(q)).forEach(q => ul.append(q)); }
         });
-      }));
-    });
+      });
+      document.dispatchEvent(new CustomEvent('exam', { detail: fit }));
+    };
+    picks.forEach(b => b.addEventListener('click', () => pick(b.dataset.m))); press();
   })();
 
   /* ---------- Charts load when they are about to be seen ---------- */
   (() => {
-    const kit = { $, $$, T, tip, untip, calm, signed };
+    const kit = { $, $$, T, tip, untip, calm, signed, fit: () => $('#benchmarks').dataset.exam === 'fit' };
     const soon = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return;
       soon.unobserve(e.target);
       const box = e.target;
-      Promise.all([load('benchmark-charts.js?v=19'), load('benchmark-data.js?v=19')]).then(() => window.DanCharts[box.id](box, kit));
+      Promise.all([load('benchmark-charts.js?v=22'), load('benchmark-data.js?v=22')]).then(() => window.DanCharts[box.id](box, kit));
     }), { rootMargin: '700px 0px' });
     $$('.plot').forEach(p => soon.observe(p));
   })();
@@ -665,7 +535,6 @@
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
     $$('.eng tbody tr, .h2h li, .wo li, .mini li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
     $$('.track li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
-    $$('.dl-l i').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.sh h2, .pressg h2, .foot-h').forEach(h => {
       const words = h.textContent.trim().split(/\s+/);
       h.replaceChildren(...words.flatMap((w, k) => { const o = el('span', 'wd'), i = el('span', '', w); i.style.setProperty('--k', k); o.append(i); return k ? [' ', o] : [o]; }));
@@ -727,7 +596,6 @@
     };
     addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) fire(e); });
     addEventListener('click', e => { if (e.pointerType && e.pointerType !== 'mouse') fire(e); });
-    $('#dl').addEventListener('click', () => $$('.dl-l i').forEach((i, k) => setTimeout(() => { i.classList.remove('hit'); void i.offsetWidth; i.classList.add('hit'); }, k * 70)));
   })();
 
   /* ---------- Keyboard: the app's keys work here ---------- */
@@ -787,12 +655,25 @@
     const sync = () => { if (wide.matches) go(Math.max(0, items.findIndex(d => d.open))); };
     wide.addEventListener('change', sync);
     go(0);
-    return { go: d => { const i = items.indexOf(d); if (wide.matches && i >= 0) { go(i); box.scrollIntoView(); } else { d.open = true; d.scrollIntoView(); } } };
+    return { go: d => { const i = items.indexOf(d); d.closest('.fold').open = true; if (wide.matches && i >= 0) { go(i); box.scrollIntoView(); } else { d.open = true; d.scrollIntoView(); } } };
   })();
+
+  /* ---------- Links into something folded open it first ---------- */
+  const unfold = h => {
+    let n = null; try { n = h.length > 1 && $(h); } catch { /* not one of ours */ }
+    const box = n && (n.matches('.fold') ? n : n.closest('.fold')); if (!box) return;
+    box.open = true;
+    requestAnimationFrame(() => n.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }));
+  };
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a) setTimeout(unfold, 0, a.hash); });
+
+  /* ---------- The two downloads, the visitor's system first ---------- */
+  for (const a of $$('[data-dl]')) { const f = REL[a.dataset.dl]; a.href = REL.base + f.file; $('small', a).textContent = `${f.needs}, ${f.size}`; }
+  if (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) { const [w, l] = $$('#dl .dl-n'); l.after(w); w.style.setProperty('--s', -1); l.style.setProperty('--s', 1); }
 
   const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); if (d) rel.go(d); };
   addEventListener('hashchange', openHash);
-  openHash();
+  openHash(); if (location.hash && !location.hash.startsWith('#cl-')) unfold(location.hash);
 
   reading.open();
 })();

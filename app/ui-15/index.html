@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>Josh type shit v2, a DanOverlay skin</title>
+  <!-- The skin as it is in the app: its markup, its styles and its scripts. Edit them there, not here -->
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="skin.css" />
+</head>
+
+<body>
+  <div class="js-offscreen" aria-hidden="true" style="position:absolute;left:-9999px">
+    <div id="danLine"></div>
+    <div id="drainBar"></div>
+    <div id="danDpRow"></div>
+    <div id="mapTicker">
+      <div class="marquee-track"><span></span><span></span></div>
+    </div>
+    <div id="statsTicker">
+      <div class="marquee-track"><span></span><span></span></div>
+    </div>
+    <canvas id="vizCanvas" style="display:none;"></canvas>
+    <span id="badgeLeft"></span>
+    <span id="badgeCenter"></span>
+    <span id="badgeRight"></span>
+    <p id="danDetails"></p>
+    <p id="danBands"></p>
+    <div id="danDensity"></div>
+    <div id="progressTrack">
+      <div id="progressBar"></div>
+    </div>
+    <span id="progressTime"></span>
+    <span id="chartBtn"></span>
+    <span id="mapArtist"></span>
+    <div id="mapTitleWrap">
+      <div id="mapTitleTrack">
+        <span id="mapTitle"></span>
+        <span id="mapTitleGhost" aria-hidden="true"></span>
+      </div>
+    </div>
+    <span class="chart-family" id="chartFamily" style="display:none;"></span>
+    <span class="scoring-mode-badge" id="scoringModeBadge" data-mode="reform" style="display:none;"></span>
+    <span class="mod-badge" id="modBadge" style="display:none;"></span>
+    <span class="dp-tooltip" id="dpTooltip" style="display:none;"></span>
+    <img class="c2-greek-bg" id="danGreekBg" src="" alt="" aria-hidden="true" style="display:none;">
+    <img id="danImage" class="signicial-icon" style="display:none;" src="" alt="" />
+    <span id="mapOd" style="display:none;"></span>
+    <div id="intensityBar" style="display:none;">
+      <div id="intensityFill"></div>
+      <div id="intensityThumb"></div>
+    </div>
+    <span id="danName" style="display:none;">—</span>
+    <span id="danSub" style="display:none;">—</span>
+    <span id="danDpValue" style="display:none;">--</span>
+    <b id="danMetrics" data-bind="msd">--.--</b><span data-bind="msd-lbl">MSD</span>
+    <div id="danSecondaryMetric"><b id="danSecondaryVal"></b></div>
+  </div>
+
+  <!-- UI-15 JOSH TYPE SHIT V2 -->
+  <main id="overlay">
+    <div class="jt proposal-hud" id="hud-15">
+      <div class="jt-pic" id="jt-pic" aria-hidden="true">
+        <div id="danBg" hidden></div>
+        <canvas id="jt-art"></canvas>
+        <canvas id="jt-shade"></canvas>
+      </div>
+      <div class="jt-logo" id="jt-logo" aria-hidden="true">
+        <i class="jt-halo" id="jt-halo"></i>
+        <i class="jt-ring" id="jt-ring"></i>
+        <canvas id="jt-emb"></canvas>
+      </div>
+      <div class="jt-melt" id="jt-melt" aria-hidden="true"></div>
+      <div class="jt-text" id="jt-text">
+        <div class="jt-msd" id="jt-msd"></div>
+        <div class="jt-name" id="jt-name"></div>
+        <div class="jt-tier" id="jt-tier"><div class="bx"><b></b></div><div class="tx"></div></div>
+      </div>
+    </div>
+  </main>
+  <script src="../bridge.js"></script>
+  <script src="../beat/pulse-plan.js"></script>
+  <script src="../beat/beat-grid.js"></script>
+  <script src="../beat/kicks.js"></script>
+  <script src="../result/dan-levels.js"></script>
+  <script src="../calc/calc.js"></script>
+  <script src="../beat/drops.js"></script>
+  <script src="drop.js"></script>
+  <script src="melt.js"></script>
+  <script src="marathon.js"></script>
+  <script src="skin.js"></script>
+</body>
+
+</html>

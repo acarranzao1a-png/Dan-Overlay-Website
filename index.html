@@ -6,33 +6,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dan Overlay</title>
   <meta name="description"
-    content="DanOverlay reads the chart you have selected in osu!mania or Etterna and puts its dan on screen, rate included. Free and open source, for Windows 10 and 11.">
+    content="DanOverlay 4.0 reads the map you have selected in osu!mania or Etterna and puts its dan on screen: inside osu!, on your stream or in its own window. Free and open source, for Windows and Linux.">
   <meta name="theme-color" content="#050a18">
   <meta name="color-scheme" content="dark">
   <meta property="og:site_name" content="DanOverlay">
   <meta property="og:title" content="Dan Overlay">
-  <meta property="og:description" content="Reads the chart you have selected in osu!mania or Etterna and puts its dan on screen, rate included. Free and open source.">
+  <meta property="og:description" content="The dan of the map you have selected, on screen: inside osu!, on your stream or in its own window. Version 4.0, for Windows and Linux. Free and open source.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dan-overlay.pages.dev/">
-  <meta property="og:image" content="https://dan-overlay.pages.dev/images/ui/preview.jpg">
+  <meta property="og:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.0.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="DanOverlay">
+  <meta property="og:image:alt" content="DanOverlay 4.0">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://dan-overlay.pages.dev/images/ui/preview.jpg">
+  <meta name="twitter:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.0.jpg">
   <link rel="icon" href="images/logo.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=23">
+  <link rel="stylesheet" href="launch.css?v=9">
   <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
 <body>
   <canvas class="bg" id="bg" aria-hidden="true"></canvas>
-  <a class="skip" href="#how-it-works">Skip to content</a>
+  <a class="skip" href="#gallery">Skip to content</a>
   <div class="song tint" aria-hidden="true"></div>
 
   <!-- Header -->
@@ -44,47 +45,82 @@
       <span>DanOverlay</span>
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#how-it-works">The scale<i class="tk"></i></a>
       <a href="#gallery">Skins<i class="tk"></i></a>
-      <a href="#benchmarks">Accuracy<i class="tk"></i></a>
+      <a href="#benchmarks">Benchmark<i class="tk"></i></a>
       <a href="#setup">Setup<i class="tk"></i></a>
+      <a href="#how-it-works">The scale<i class="tk"></i></a>
       <a href="#changelog">Changelog<i class="tk"></i></a>
     </nav>
     <a class="top-gh top-t" href="try.html" target="_blank">Test ISOR</a>
     <a class="top-gh" href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">GitHub</a>
     <div class="pal" role="group" aria-label="Colors"><button type="button" aria-pressed="true"><span>Main</span></button><button type="button" aria-pressed="false"><span>Dan</span></button></div>
+    <div class="snd-w"><button type="button" class="snd" id="snd" aria-label="Background music" aria-pressed="true" hidden><i></i><i></i><i></i><i></i></button><p class="snd-n" id="snd-n" role="status"></p></div>
     <a class="btn btn-s" href="#download"><span>Download</span></a>
   </header>
 
   <main id="main">
-  <!-- Hero: pick a map, move the rate, read the dan -->
-  <section class="hero tint" id="hero" aria-labelledby="h1">
-    <canvas class="hw" id="hw" aria-hidden="true"></canvas>
-    <div class="hero-in wrap">
-      <div class="pitch">
-        <h1 id="h1"><span class="ln"><span>What dan</span></span> <span class="ln"><span>is this</span></span> <span class="ln"><span>map<em>?</em></span></span></h1>
-        <p class="sub">DanOverlay reads the chart you have selected in <b>osu!mania</b> or <b>Etterna</b> and puts its
-          dan on screen. Change the rate and the number moves with it.</p>
-        <div class="get">
-          <a class="btn hot" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/3.3.1/DanOverlay.3.3.1.exe"><span>Download for Windows</span></a>
-          <a class="btn btn-g" href="try.html" target="_blank"><span>Put ISOR to the test</span></a>
-          <p class="fine"><span>3.3.1</span> <span>One .exe, 74 MB</span><br><span>Free, open source</span> <span>4K and 7K</span></p>
-          <button type="button" class="send" id="send" hidden>Not at your PC? Send yourself the link</button>
+  <!-- The way down: a road of notes, and scrolling is playing it -->
+  <section class="trip tint" id="hero" aria-labelledby="h1">
+    <div class="film" id="film">
+      <div class="obs fly" id="obs" aria-hidden="true">
+        <p class="ob-t"><b>OBS</b><span class="ob-live">LIVE 1:24:07</span></p><i class="ob-1"></i><i class="ob-h"></i><i class="ob-2"></i>
+        <div class="ob-d">
+          <ul><li class="h">Scenes</li><li class="on">Playing</li><li>Break</li></ul>
+          <ul><li class="h">Sources</li><li class="on">DanOverlay</li><li>osu!</li></ul>
+          <ul><li class="h">Mixer</li><li>osu!</li><li>Mic</li></ul>
+        </div>
+        <ul class="ob-c" id="chat"><li class="h">Chat</li><li><b>viewer_1</b> what dan is this map</li><li><b>viewer_2</b> yeah what dan</li><li><b>viewer_3</b> top left lol</li><li><b>viewer_1</b> oh. Gamma Mid</li><li><b>viewer_4</b> nobody has to ask anymore</li></ul>
+      </div>
+      <div class="gw fly" id="gw" aria-hidden="true"><p>osu!</p></div>
+      <div class="gv" aria-hidden="true">
+        <p class="gv-s" id="gv-s"><b id="gv-n">0000000</b><span id="gv-a">100.00%</span></p>
+        <p class="gv-c" id="gv-c"><b id="gv-k"></b><span id="gv-j"></span></p>
+      </div>
+      <div class="ovl fly" id="ovl">
+        <div class="ovl-c" id="ovl-c">
+          <div class="ovl-f win"><div class="ovl-w" aria-hidden="true"><p>DanOverlay<i></i><i></i><i></i></p></div><img src="images/launch/overlay-s.webp" srcset="images/launch/overlay-s.webp 760w, images/launch/overlay.webp 1240w" sizes="(max-width: 860px) 90vw, 740px" width="1240" height="682" alt="The overlay reading a map: Gamma Mid, 13.42"></div>
+          <div class="ovl-f lin" aria-hidden="true"><div class="ovl-w"><p>DanOverlay<i></i></p></div><img src="images/launch/overlay-s.webp" srcset="images/launch/overlay-s.webp 760w, images/launch/overlay.webp 1240w" sizes="(max-width: 860px) 90vw, 740px" width="1240" height="682" alt=""></div>
+        </div>
+        <i class="ovl-s" aria-hidden="true"></i>
+      </div>
+
+      <div class="bt bt-title on" data-n="title" data-next="Scroll to play">
+        <div class="tx">
+          <h1 class="pz" id="h1" aria-label="DanOverlay 4.0"><span>Dan</span><span>Overlay</span> <em>4.0</em></h1>
+          <p class="pz" style="--i:1">It reads the map you pick in osu!mania or Etterna and puts its dan on screen. This is its biggest update yet.</p>
         </div>
       </div>
 
-      <div class="stage" id="stage">
+      <div class="bt bt-isor" data-n="isor" data-next="How does it work?">
+        <div class="tx">
+          <h2 class="isor" aria-label="ISOR"><span style="--l:0">I</span><span style="--l:1">S</span><span style="--l:2">O</span><span style="--l:3">R</span></h2>
+          <p class="pz big" style="--i:4">Rewritten from scratch.</p>
+          <p class="pz" style="--i:5">ISOR is the part that reads your map and decides its dan. In 4.0, all of it is new.</p>
+        </div>
+      </div>
+
+      <div class="bt" data-n="plays" data-next="See it read a map">
+        <div class="tx">
+          <h2 class="pz">It plays the map <br>to know its dan.</h2>
+          <p class="pz" style="--i:1">Finger by finger. It gets tired, and it rests in the breaks. No MinaCalc, no borrowed star rating.</p>
+        </div>
+      </div>
+
+      <div class="bt bt-dan" data-n="dan" data-next="Now, where you see it">
+        <div class="tx"><h2 class="pz">What dan is this map?</h2></div>
+        <p class="pick pz" style="--i:1">Pick another map below, or move the rate. The dan moves with it.</p>
+      <div class="stage pz" style="--i:1" id="stage">
         <div class="ov hud" id="ov">
           <div class="tape" aria-hidden="true"><ol id="tape"></ol></div>
           <div class="hud-r">
           <div class="ov-top">
             <p class="ov-num" aria-hidden="true"><span class="dg" data-d="1">1</span><span class="dg" data-d="4">4</span><span
-                class="ov-dec">.<span class="dg" data-d="8">8</span><span class="dg" data-d="9">9</span></span></p>
+                class="ov-dec">.<span class="dg" data-d="8">8</span><span class="dg" data-d="5">5</span></span></p>
           </div>
           <p class="ov-tier" id="ov-tier" data-t="Delta">Delta</p>
           <p class="ov-sub"><span class="ticks" id="ov-ticks" ><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><b
               id="ov-sub">High</b></p>
-          <p class="sr" id="ov-live" aria-live="off">14.89, Delta High</p>
+          <p class="sr" id="ov-live" aria-live="off">14.85, Delta High</p>
           </div>
           <div class="ov-map">
             <p><b id="ov-title">Crescent Moon Island</b> <span id="ov-by">[Kuro] by Shoegazer</span></p>
@@ -92,14 +128,13 @@
             <table class="ov-two">
               <thead><tr><td></td><th scope="col">Overlay DP</th><th scope="col">Benchmark</th></tr></thead>
               <tbody>
-                <tr><th scope="row">ISOR</th><td id="ov-e1">14.89</td><td id="ov-e2">14.39</td></tr>
+                <tr><th scope="row">ISOR</th><td id="ov-e1">14.85</td><td id="ov-e2">14.35</td></tr>
                 <tr><th scope="row">Players</th><td id="ov-p1">14.90</td><td id="ov-p2">14.40</td></tr>
               </tbody>
             </table>
           </div>
         </div>
         <div class="rate" id="rate">
-          <button type="button" class="play" id="play" aria-label="Pause the notes"></button>
           <label for="rate-in">Rate</label>
           <div class="rate-tr">
             <input id="rate-in" type="range" min="0" max="16" step="1" value="8" aria-valuetext="1.1×">
@@ -107,9 +142,7 @@
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="strip" id="strip" role="group" aria-label="Pick a map">
+    <div class="strip pz" style="--i:2" id="strip" role="group" aria-label="Pick a map">
       <button type="button" aria-pressed="true"><img src="images/dan/delta.webp" alt="" width="176" height="176"><span class="st-n" hidden></span><span><b>Crescent Moon Island</b><small>[Kuro] by Shoegazer</small></span></button>
       <button type="button" aria-pressed="false"><img src="images/dan/zeta.webp" alt="" width="176" height="176"><span class="st-n" hidden></span><span><b>Sakazuki</b><small>[Kyomu] by [Crz]Rachel</small></span></button>
       <button type="button" aria-pressed="false"><img src="images/dan/beta.webp" alt="" width="176" height="176"><span class="st-n" hidden></span><span><b>Heaven's Fall</b><small>[Immoral] by [GS]hina</small></span></button>
@@ -117,8 +150,396 @@
       <button type="button" aria-pressed="false"><img src="images/dan/theta.webp" alt="" width="176" height="176"><span class="st-n" hidden></span><span><b>Rip Me Apart</b><small>[Theta Jack] by CloverWisp</small></span></button>
       <button type="button" aria-pressed="false" class="rnd"><span class="rnd-q" aria-hidden="true">?</span><span><b>Surprise me</b><small>24 more, 1st dan to η</small></span></button>
     </div>
+      </div>
+
+      <div class="bt" data-n="covered" data-next="Keep going, it's about to break">
+        <div class="tx"><h2 class="pz">It used to cover your game.</h2></div>
+      </div>
+
+      <div class="bt" data-n="inside" data-next="Next: your stream">
+        <div class="tx">
+          <h2 class="pz">Now it lives inside.</h2>
+          <p class="pz" style="--i:1">Right in osu!, through tosu. No window on top.</p>
+        </div>
+      </div>
+
+      <div class="bt" data-n="stream" data-next="And if you like the window?">
+        <div class="tx">
+          <h2 class="pz">And on your stream.</h2>
+          <p class="pz" style="--i:1">In OBS, with a transparent background.</p>
+        </div>
+      </div>
+
+      <div class="bt" data-n="window" data-next="Now turn it around">
+        <div class="tx">
+          <h2 class="pz">Like the window? Keep it.</h2>
+          <p class="pz" style="--i:1">For Etterna, or for your second monitor.</p>
+        </div>
+      </div>
+
+      <div class="bt" data-n="linux" data-next="One more: how much it weighs">
+        <div class="tx">
+          <h2 class="pz">Hello, Linux.</h2>
+          <p class="pz" style="--i:1">Same app, same skins. In its window or in OBS.</p>
+          <small class="pz" style="--i:2">Ubuntu 24.04, Mint 22, Fedora 39, Debian 13, openSUSE Leap 15.6, an up-to-date Arch, or newer.</small>
+        </div>
+      </div>
+
+      <div class="bt" data-n="heavy" data-next="Now take the weight off">
+        <div class="tx">
+          <h2 class="pz">It used to be heavy.</h2>
+          <p class="pz" style="--i:1">Every note here is about one megabyte of memory.</p>
+        </div>
+      </div>
+
+      <div class="bt" data-n="light" data-next="There is more">
+        <div class="tx">
+          <h2 class="pz">Now it's much lighter.</h2>
+          <p class="pz" style="--i:1">Tested, optimized and tested again (or so I hope, lol).</p>
+          <small class="pz" style="--i:2">On my PC, playing osu! with the same skin, it went from around 270 MB to around 75. Yours will be different.</small>
+        </div>
+      </div>
+
+      <a class="cue" id="cue" href="#gallery"><i aria-hidden="true"></i><span>Scroll to play</span></a>
+      <nav class="tks" id="tks" aria-label="Stops">
+        <a href="#title" aria-label="DanOverlay 4.0" title="DanOverlay 4.0"></a>
+        <a href="#isor" aria-label="ISOR, rewritten" title="ISOR, rewritten"></a>
+        <a href="#plays" aria-label="How it works" title="How it works"></a>
+        <a href="#dan" aria-label="What dan is this map?" title="What dan is this map?"></a>
+        <a href="#covered" aria-label="Before" title="Before"></a>
+        <a href="#inside" aria-label="Inside osu!" title="Inside osu!"></a>
+        <a href="#stream" aria-label="In OBS" title="In OBS"></a>
+        <a href="#window" aria-label="In its own window" title="In its own window"></a>
+        <a href="#linux" aria-label="Linux" title="Linux"></a>
+        <a href="#heavy" aria-label="Memory before" title="Memory before"></a>
+        <a href="#light" aria-label="Memory now" title="Memory now"></a>
+      </nav>
+    </div>
   </section>
 
+    <!-- Skins -->
+    <section class="sec skins tint" id="gallery">
+      <div class="wrap">
+        <header class="sh">
+          <i class="tk" aria-hidden="true"></i>
+          <h2>Fifteen skins</h2>
+          <p class="lead">Same reading, very different opinions about how it should look. All of them run here with the overlay's own
+            code, on the map you picked. The first three are new in 4.0.</p>
+        </header>
+        <div class="sk" id="sk">
+          <div class="sk-l" role="tablist" aria-label="Skins">
+            <button type="button" role="tab" id="t1" aria-controls="sk-panel" aria-selected="true">Course</button>
+            <button type="button" role="tab" id="t2" aria-controls="sk-panel" aria-selected="false">Pulse</button>
+            <button type="button" role="tab" id="t3" aria-controls="sk-panel" aria-selected="false">Josh type shit v2</button>
+            <button type="button" role="tab" id="t4" aria-controls="sk-panel" aria-selected="false">Modern</button>
+            <button type="button" role="tab" id="t5" aria-controls="sk-panel" aria-selected="false">Classic</button>
+            <button type="button" role="tab" id="t6" aria-controls="sk-panel" aria-selected="false">Graph</button>
+            <button type="button" role="tab" id="t7" aria-controls="sk-panel" aria-selected="false">Monolith</button>
+            <button type="button" role="tab" id="t8" aria-controls="sk-panel" aria-selected="false">Broadcast Bar</button>
+            <button type="button" role="tab" id="t9" aria-controls="sk-panel" aria-selected="false">Vignette</button>
+            <button type="button" role="tab" id="t10" aria-controls="sk-panel" aria-selected="false">Sunny Rebirth</button>
+            <button type="button" role="tab" id="t11" aria-controls="sk-panel" aria-selected="false">Hero-Dan Lazer</button>
+            <button type="button" role="tab" id="t12" aria-controls="sk-panel" aria-selected="false">Josh type shit</button>
+            <button type="button" role="tab" id="t13" aria-controls="sk-panel" aria-selected="false">Dynamic Orbital Island</button>
+            <button type="button" role="tab" id="t14" aria-controls="sk-panel" aria-selected="false">Chrono-Tachometer Blade</button>
+            <button type="button" role="tab" id="t15" aria-controls="sk-panel" aria-selected="false">Swiss Brutalist Ticker</button>
+          </div>
+          <div class="sk-s" id="sk-panel" role="tabpanel" aria-labelledby="t1">
+            <div class="sk-live" id="sk-live">
+              <noscript>
+                <img src="images/skins/modern-a.webp" width="1200" height="518" alt="Modern skin reading Delta 2 practice pack: Delta Low, 14.11">
+                <img src="images/skins/classic-a.webp" width="1200" height="512" alt="Classic skin reading WISH by inoqx: Delta High, 14.92">
+                <img src="images/skins/graph.webp" width="963" height="412" alt="Graph skin showing note density over Infinity Tech: Eta Mid-High, 17.84">
+              </noscript>
+            </div>
+            <div class="sk-c">
+              <p id="sk-note">The map's own art behind it (left dark here), and the MSD where you can't miss it. Three layouts.</p>
+              <div class="sk-k">
+                <button type="button" class="sk-b" id="sk-l"><kbd>L</kbd><span>layout: full</span></button>
+                <button type="button" class="sk-b" id="sk-next"><i class="nx" aria-hidden="true"></i><span>next map<small id="sk-map">Crescent Moon Island 1.1×</small></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Accuracy -->
+    <section class="sec acc tint" id="benchmarks">
+      <div class="wrap">
+        <header class="sh long">
+          <i class="tk" aria-hidden="true"></i>
+          <h2>How close it gets</h2>
+          <p class="lead"><a href="https://github.com/LeoBlackMT/VSRG-DanEstimation-Benchmark" target="_blank" rel="noopener">Leo_Black's benchmark</a> gives every estimator the same 1,295 rice and hybrid maps. This is how often ISOR lands within ±0.20 dan of what players say. Pick one:</p>
+        </header>
+        <div class="exam" id="exam" role="group" aria-label="Unseen or Full Fit">
+          <button type="button" aria-pressed="true" data-m="unseen"><b>65.3%</b><span><strong>Unseen</strong> New questions: these songs were kept out of its training. <em>The score that counts.</em></span></button>
+          <button type="button" aria-pressed="false" data-m="fit"><b>88.9%</b><span><strong>Full Fit</strong> The same exam after studying those exact questions. How it reads maps it already knows.</span></button>
+        </div>
+
+        <div class="vs">
+          <h3>Next to the others</h3>
+          <div class="seg" id="seg" role="tablist" aria-label="Which maps">
+            <button type="button" role="tab" aria-selected="true" aria-controls="set-full" id="seg-full">All tiers<small>1 to 18, 1,295 maps</small></button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="set-high" id="seg-high">Tiers 11 to 17<small>1,129 maps</small></button>
+          </div>
+        </div>
+        <ul class="leg" aria-label="How far from the players' dan">
+          <li class="e">within ±0.20</li><li class="c">within ±0.50</li><li class="m">within ±1.00</li><li class="x">further</li>
+        </ul>
+        <div class="set on" id="set-full" role="tabpanel" aria-labelledby="seg-full">
+          <table class="eng">
+            <caption class="sr">Estimators on tiers 1 to 18, 1,295 maps</caption>
+            <thead>
+              <tr><th scope="col">Estimator</th><th scope="col" class="bar"><button type="button" data-c="1" data-dir="-1">Within ±0.20</button></th><th scope="col"><button type="button" data-c="2" data-dir="-1">Within ±0.50</button></th><th scope="col" aria-sort="ascending"><button type="button" data-c="3" data-dir="1">Average miss</button></th><th scope="col"><button type="button" data-c="4" data-dir="-1">Maps it reads</button></th></tr>
+            </thead>
+            <tbody class="pin"></tbody>
+            <tbody>
+            <tr>
+              <th scope="row">Koishi</th>
+              <td class="bar" data-v="70.89" data-tip="Koishi|Within ±0.20|70.89%|Within ±0.50|97.47%|Within ±1.00|99.91%|Average miss|0.1540|RMSE|0.2046"><span style="--pe:70.89;--pc:26.58;--pm:2.44;--px:0.09"><i class="e"><b>70.9%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="97.47">97.5%</td>
+              <td data-l="Average miss" data-v="0.154">0.1540</td>
+              <td data-l="Reads" data-v="1106">1,106<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">XDC1</th>
+              <td class="bar" data-v="66.44" data-tip="XDC1|Within ±0.20|66.44%|Within ±0.50|94.53%|Within ±1.00|99.40%|Average miss|0.1825|RMSE|0.2568"><span style="--pe:66.44;--pc:28.09;--pm:4.87;--px:0.6"><i class="e"><b>66.4%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="94.53">94.5%</td>
+              <td data-l="Average miss" data-v="0.1825">0.1825</td>
+              <td data-l="Reads" data-v="1171">1,171<small> / 1,295</small></td>
+            </tr>
+            <tr class="me" data-fit="88.88|98.22|1.62|0.15|0.0910|0.1509">
+              <th scope="row">ISOR 4.0</th>
+              <td class="bar" data-v="65.25" data-tip="ISOR 4.0|Within ±0.20|65.25%|Within ±0.50|92.74%|Within ±1.00|98.53%|Average miss|0.2025|RMSE|0.2972"><span style="--pe:65.25;--pc:27.49;--pm:5.79;--px:1.47"><i class="e"><b>65.3%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="92.74">92.7%</td>
+              <td data-l="Average miss" data-v="0.2025">0.2025</td>
+              <td data-l="Reads" data-v="1295">1,295<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">ROXY</th>
+              <td class="bar" data-v="62.53" data-tip="ROXY|Within ±0.20|62.53%|Within ±0.50|93.45%|Within ±1.00|98.52%|Average miss|0.2118|RMSE|0.3068"><span style="--pe:62.53;--pc:30.92;--pm:5.07;--px:1.48"><i class="e"><b>62.5%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="93.45">93.5%</td>
+              <td data-l="Average miss" data-v="0.2118">0.2118</td>
+              <td data-l="Reads" data-v="1145">1,145<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Mixed</th>
+              <td class="bar" data-v="64.71" data-tip="Mixed|Within ±0.20|64.71%|Within ±0.50|90.58%|Within ±1.00|98.53%|Average miss|0.2122|RMSE|0.3140"><span style="--pe:64.71;--pc:25.87;--pm:7.95;--px:1.47"><i class="e"><b>64.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="90.58">90.6%</td>
+              <td data-l="Average miss" data-v="0.2122">0.2122</td>
+              <td data-l="Reads" data-v="1295">1,295<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Azusa</th>
+              <td class="bar" data-v="55.07" data-tip="Azusa|Within ±0.20|55.07%|Within ±0.50|87.78%|Within ±1.00|96.83%|Average miss|0.2617|RMSE|0.3854"><span style="--pe:55.07;--pc:32.71;--pm:9.05;--px:3.17"><i class="e"><b>55.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="87.78">87.8%</td>
+              <td data-l="Average miss" data-v="0.2617">0.2617</td>
+              <td data-l="Reads" data-v="1293">1,293<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Daniel</th>
+              <td class="bar" data-v="22.81" data-tip="Daniel|Within ±0.20|22.81%|Within ±0.50|66.12%|Within ±1.00|96.74%|Average miss|0.4228|RMSE|0.5031"><span style="--pe:22.81;--pc:43.31;--pm:30.62;--px:3.26"><i class="e"><b>22.8%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="66.12">66.1%</td>
+              <td data-l="Average miss" data-v="0.4228">0.4228</td>
+              <td data-l="Reads" data-v="1166">1,166<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Companella</th>
+              <td class="bar" data-v="37.14" data-tip="Companella|Within ±0.20|37.14%|Within ±0.50|72.82%|Within ±1.00|91.58%|Average miss|0.4327|RMSE|0.6518"><span style="--pe:37.14;--pc:35.68;--pm:18.76;--px:8.42"><i class="e"><b>37.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="72.82">72.8%</td>
+              <td data-l="Average miss" data-v="0.4327">0.4327</td>
+              <td data-l="Reads" data-v="1295">1,295<small> / 1,295</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Sunny (native)</th>
+              <td class="bar" data-v="34.67" data-tip="Sunny (native)|Within ±0.20|34.67%|Within ±0.50|54.75%|Within ±1.00|88.11%|Average miss|0.5693|RMSE|0.7723"><span style="--pe:34.67;--pc:20.08;--pm:33.36;--px:11.89"><i class="e"><b>34.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="54.75">54.8%</td>
+              <td data-l="Average miss" data-v="0.5693">0.5693</td>
+              <td data-l="Reads" data-v="1295">1,295<small> / 1,295</small></td>
+            </tr>
+            </tbody>
+          </table>
+          <p class="chart-n" data-when="unseen">More blue is better. The average miss is in dans: lower is better. Koishi misses by less, on the 1,106 maps it reads. ISOR reads
+            all 1,295, and it is weaker below 10th dan: up to 7th it misses by 0.4387 on average.</p>
+          <p class="chart-n" data-when="fit">The others have not changed. To compare ISOR with them, use Unseen.</p>
+        </div>
+        <div class="set" id="set-high" role="tabpanel" aria-labelledby="seg-high">
+          <table class="eng">
+            <caption class="sr">Estimators on tiers 11 to 17, 1,129 maps</caption>
+            <thead>
+              <tr><th scope="col">Estimator</th><th scope="col" class="bar"><button type="button" data-c="1" data-dir="-1">Within ±0.20</button></th><th scope="col"><button type="button" data-c="2" data-dir="-1">Within ±0.50</button></th><th scope="col" aria-sort="ascending"><button type="button" data-c="3" data-dir="1">Average miss</button></th><th scope="col"><button type="button" data-c="4" data-dir="-1">Maps it reads</button></th></tr>
+            </thead>
+            <tbody class="pin"></tbody>
+            <tbody>
+            <tr>
+              <th scope="row">Koishi</th>
+              <td class="bar" data-v="71.53" data-tip="Koishi|Within ±0.20|71.53%|Within ±0.50|97.99%|Within ±1.00|99.91%|Average miss|0.1510|RMSE|0.1996"><span style="--pe:71.53;--pc:26.46;--pm:1.92;--px:0.09"><i class="e"><b>71.5%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="97.99">98.0%</td>
+              <td data-l="Average miss" data-v="0.151">0.1510</td>
+              <td data-l="Reads" data-v="1096">1,096<small> / 1,129</small></td>
+            </tr>
+            <tr class="me" data-fit="90.97|99.29|0.71|0|0.0806|0.1197">
+              <th scope="row">ISOR 4.0</th>
+              <td class="bar" data-v="70.68" data-tip="ISOR 4.0|Within ±0.20|70.68%|Within ±0.50|96.63%|Within ±1.00|99.73%|Average miss|0.1651|RMSE|0.2248"><span style="--pe:70.68;--pc:25.95;--pm:3.1;--px:0.27"><i class="e"><b>70.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="96.63">96.6%</td>
+              <td data-l="Average miss" data-v="0.1651">0.1651</td>
+              <td data-l="Reads" data-v="1129">1,129<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Mixed</th>
+              <td class="bar" data-v="69.62" data-tip="Mixed|Within ±0.20|69.62%|Within ±0.50|95.66%|Within ±1.00|99.91%|Average miss|0.1709|RMSE|0.2294"><span style="--pe:69.62;--pc:26.04;--pm:4.25;--px:0.09"><i class="e"><b>69.6%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="95.66">95.7%</td>
+              <td data-l="Average miss" data-v="0.1709">0.1709</td>
+              <td data-l="Reads" data-v="1129">1,129<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">XDC1</th>
+              <td class="bar" data-v="67.61" data-tip="XDC1|Within ±0.20|67.61%|Within ±0.50|95.65%|Within ±1.00|99.73%|Average miss|0.1725|RMSE|0.2325"><span style="--pe:67.61;--pc:28.04;--pm:4.08;--px:0.27"><i class="e"><b>67.6%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="95.65">95.7%</td>
+              <td data-l="Average miss" data-v="0.1725">0.1725</td>
+              <td data-l="Reads" data-v="1127">1,127<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">ROXY</th>
+              <td class="bar" data-v="63.75" data-tip="ROXY|Within ±0.20|63.75%|Within ±0.50|94.82%|Within ±1.00|99.37%|Average miss|0.1991|RMSE|0.2791"><span style="--pe:63.75;--pc:31.07;--pm:4.55;--px:0.62"><i class="e"><b>63.8%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="94.82">94.8%</td>
+              <td data-l="Average miss" data-v="0.1991">0.1991</td>
+              <td data-l="Reads" data-v="1120">1,120<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Azusa</th>
+              <td class="bar" data-v="59.09" data-tip="Azusa|Within ±0.20|59.09%|Within ±0.50|92.99%|Within ±1.00|98.31%|Average miss|0.2207|RMSE|0.3154"><span style="--pe:59.09;--pc:33.90;--pm:5.32;--px:1.69"><i class="e"><b>59.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="92.99">93.0%</td>
+              <td data-l="Average miss" data-v="0.2207">0.2207</td>
+              <td data-l="Reads" data-v="1127">1,127<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Companella</th>
+              <td class="bar" data-v="39.24" data-tip="Companella|Within ±0.20|39.24%|Within ±0.50|76.88%|Within ±1.00|94.42%|Average miss|0.3670|RMSE|0.5075"><span style="--pe:39.24;--pc:37.64;--pm:17.54;--px:5.58"><i class="e"><b>39.2%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="76.88">76.9%</td>
+              <td data-l="Average miss" data-v="0.367">0.3670</td>
+              <td data-l="Reads" data-v="1129">1,129<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Daniel</th>
+              <td class="bar" data-v="23.51" data-tip="Daniel|Within ±0.20|23.51%|Within ±0.50|67.23%|Within ±1.00|97.86%|Average miss|0.4095|RMSE|0.4820"><span style="--pe:23.51;--pc:43.72;--pm:30.63;--px:2.14"><i class="e"><b>23.5%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="67.23">67.2%</td>
+              <td data-l="Average miss" data-v="0.4095">0.4095</td>
+              <td data-l="Reads" data-v="1123">1,123<small> / 1,129</small></td>
+            </tr>
+            <tr>
+              <th scope="row">Sunny (native)</th>
+              <td class="bar" data-v="35.87" data-tip="Sunny (native)|Within ±0.20|35.87%|Within ±0.50|57.13%|Within ±1.00|91.76%|Average miss|0.5203|RMSE|0.6898"><span style="--pe:35.87;--pc:21.26;--pm:34.63;--px:8.24"><i class="e"><b>35.9%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
+              <td data-l="±0.50" data-v="57.13">57.1%</td>
+              <td data-l="Average miss" data-v="0.5203">0.5203</td>
+              <td data-l="Reads" data-v="1129">1,129<small> / 1,129</small></td>
+            </tr>
+            </tbody>
+          </table>
+          <p class="chart-n" data-when="unseen">More blue is better. The average miss is in dans: lower is better. Each one is measured on the maps it reads, so the last column
+            matters: Koishi leaves 33 out.</p>
+          <p class="chart-n" data-when="fit">The others have not changed. To compare ISOR with them, use Unseen.</p>
+        </div>
+
+        <details class="all">
+          <summary><span class="btn btn-g"><span>See map by map</span></span></summary>
+
+        <div class="chart">
+          <div class="chart-h">
+            <h3>Where it misses</h3>
+            <p>Each dot is a map. Height is how far the estimate lands from the dan players give it. It is tightest around
+              γ and δ, where most of the benchmark is, and loosest below α. Pick one to see both numbers: the overlay's DP
+              and, in brackets, the benchmark's.</p>
+            <div class="mode"></div>
+            <div class="fil" id="fil-miss" role="group" aria-label="Filter by skillset">
+              <button type="button" aria-pressed="true" data-f="all">All</button>
+              <button type="button" aria-pressed="false" data-f="jack">Jack</button>
+              <button type="button" aria-pressed="false" data-f="speed">Speed</button>
+              <button type="button" aria-pressed="false" data-f="tech">Tech</button>
+              <button type="button" aria-pressed="false" data-f="stamina">Stamina</button>
+              <button type="button" aria-pressed="false" data-f="course">Courses</button>
+            </div>
+          </div>
+          <ul class="leg leg-b" id="l-miss">
+            <li style="--c:#0fa3d1"><b>Exact</b><span>within ±0.20, 845 (65.3%)</span></li>
+            <li style="--c:#8b6bff"><b>Close</b><span>within ±0.50, 356 (27.5%)</span></li>
+            <li style="--c:#d68a33"><b>Moderate</b><span>within ±1.00, 75 (5.8%)</span></li>
+            <li style="--c:#ea1560"><b>Miss</b><span>further, 19 (1.5%)</span></li>
+          </ul>
+          <div class="plot" id="c-miss" style="--h:480"></div>
+          <p class="chart-n" id="n-miss" aria-live="polite">&nbsp;</p>
+        </div>
+
+        <div class="chart two">
+          <div>
+            <div class="chart-h">
+              <h3>Shape of the error</h3>
+              <p data-when="unseen">Bars are ISOR, the outline is the estimator you pick. Tiers 11 to 17, share of the maps each one reads.</p>
+              <p data-when="fit">Bars are Full Fit, the outline is the same ISOR, Unseen. Tiers 11 to 17, the same 1,129 maps.</p>
+              <div class="mode"></div>
+              <div class="fil" id="fil-hist" role="group" aria-label="Compare ISOR with">
+                <button type="button" aria-pressed="true" data-e="Koishi">Koishi</button>
+                <button type="button" aria-pressed="false" data-e="XDC1">XDC1</button>
+                <button type="button" aria-pressed="false" data-e="Mixed">Mixed</button>
+                <button type="button" aria-pressed="false" data-e="Roxy">ROXY</button>
+                <button type="button" aria-pressed="false" data-e="Azusa">Azusa</button>
+                <button type="button" aria-pressed="false" data-e="Daniel">Daniel</button>
+              </div>
+            </div>
+            <div class="plot" id="c-hist" style="--h:320"></div>
+            <p class="chart-n" id="n-hist" aria-live="polite">&nbsp;</p>
+          </div>
+          <div>
+            <div class="chart-h">
+              <h3>By skillset</h3>
+              <p>Average miss in dans, tiers 11 to 17. Shorter is better. Each one on the maps it reads.</p>
+              <div class="mode"></div>
+            </div>
+            <div class="minis">
+              <div><h4>Stamina <small>283 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1354"></i><b>0.1354</b></li><li class="me" data-fit="0.0698"><span>ISOR</span><i style="--v:0.1433"></i><b>0.1433</b></li><li><span>Mixed</span><i style="--v:0.1460"></i><b>0.1460</b></li><li><span>XDC1</span><i style="--v:0.1533"></i><b>0.1533</b></li></ul></div>
+              <div><h4>Jack <small>364 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1458"></i><b>0.1458</b></li><li class="me" data-fit="0.0737"><span>ISOR</span><i style="--v:0.1567"></i><b>0.1567</b></li><li><span>XDC1</span><i style="--v:0.1616"></i><b>0.1616</b></li><li><span>Mixed</span><i style="--v:0.1621"></i><b>0.1621</b></li></ul></div>
+              <div><h4>Speed <small>262 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1583"></i><b>0.1583</b></li><li><span>XDC1</span><i style="--v:0.1818"></i><b>0.1818</b></li><li class="me" data-fit="0.0999"><span>ISOR</span><i style="--v:0.1864"></i><b>0.1864</b></li><li><span>Mixed</span><i style="--v:0.1874"></i><b>0.1874</b></li></ul></div>
+              <div><h4>Tech <small>208 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1735"></i><b>0.1735</b></li><li class="me" data-fit="0.0828"><span>ISOR</span><i style="--v:0.1784"></i><b>0.1784</b></li><li><span>Mixed</span><i style="--v:0.1892"></i><b>0.1892</b></li><li><span>XDC1</span><i style="--v:0.1937"></i><b>0.1937</b></li></ul></div>
+            </div>
+            <p class="chart-n" data-when="unseen">Of these four, Koishi has the lowest error in every skillset. ISOR comes second in stamina, jack and tech, and
+              third in speed.</p>
+            <p class="chart-n" data-when="fit">Full Fit goes on top and out of the list: it had already studied these maps.</p>
+          </div>
+        </div>
+
+        <div class="chart">
+          <div class="chart-h">
+            <h3>Head to head</h3>
+            <p>Same map, two estimators: whose is closer? All tiers, only maps both read. ISOR is always Unseen here.</p>
+          </div>
+          <ul class="h2h">
+            <li data-tip="ISOR vs Koishi, 1,106 maps|ISOR closer|552 (49.9%)|Koishi closer|554 (50.1%)"><span>Koishi</span><div style="--w:49.91;--t:0.00;--l:50.09"><i class="w"><b>552</b></i><i class="t"></i><i class="l"><b>554</b></i></div><em>0.1662<small> vs 0.1540</small></em></li>
+            <li data-tip="ISOR vs Mixed, 1,295 maps|ISOR closer|692 (53.4%)|Mixed closer|603 (46.6%)"><span>Mixed</span><div style="--w:53.44;--t:0.00;--l:46.56"><i class="w"><b>692</b></i><i class="t"></i><i class="l"><b>603</b></i></div><em>0.2025<small> vs 0.2122</small></em></li>
+            <li data-tip="ISOR vs XDC1, 1,171 maps|ISOR closer|627 (53.5%)|XDC1 closer|544 (46.5%)"><span>XDC1</span><div style="--w:53.54;--t:0.00;--l:46.46"><i class="w"><b>627</b></i><i class="t"></i><i class="l"><b>544</b></i></div><em>0.1742<small> vs 0.1825</small></em></li>
+            <li data-tip="ISOR vs ROXY, 1,145 maps|ISOR closer|659 (57.6%)|ROXY closer|486 (42.4%)"><span>ROXY</span><div style="--w:57.55;--t:0.00;--l:42.45"><i class="w"><b>659</b></i><i class="t"></i><i class="l"><b>486</b></i></div><em>0.1722<small> vs 0.2118</small></em></li>
+            <li data-tip="ISOR vs Azusa, 1,293 maps|ISOR closer|765 (59.2%)|Azusa closer|528 (40.8%)"><span>Azusa</span><div style="--w:59.16;--t:0.00;--l:40.84"><i class="w"><b>765</b></i><i class="t"></i><i class="l"><b>528</b></i></div><em>0.2024<small> vs 0.2617</small></em></li>
+            <li data-tip="ISOR vs Companella, 1,295 maps|ISOR closer|921 (71.1%)|Companella closer|374 (28.9%)"><span>Companella</span><div style="--w:71.12;--t:0.00;--l:28.88"><i class="w"><b>921</b></i><i class="t"></i><i class="l"><b>374</b></i></div><em>0.2025<small> vs 0.4327</small></em></li>
+            <li data-tip="ISOR vs Sunny, 1,295 maps|ISOR closer|1,002 (77.4%)|Sunny closer|293 (22.6%)"><span>Sunny</span><div style="--w:77.37;--t:0.00;--l:22.63"><i class="w"><b>1,002</b></i><i class="t"></i><i class="l"><b>293</b></i></div><em>0.2025<small> vs 0.5693</small></em></li>
+            <li data-tip="ISOR vs Daniel, 1,166 maps|ISOR closer|946 (81.1%)|Daniel closer|220 (18.9%)"><span>Daniel</span><div style="--w:81.13;--t:0.00;--l:18.87"><i class="w"><b>946</b></i><i class="t"></i><i class="l"><b>220</b></i></div><em>0.1738<small> vs 0.4228</small></em></li>
+          </ul>
+          <p class="chart-n">Number in each bar: maps where that one was closer, ISOR in orange. Right column: average miss on those same maps, ISOR first.</p>
+        </div>
+
+        <div class="note">
+          <p>These numbers come from independent local runs that follow the method and map pool of <a
+              href="https://github.com/LeoBlackMT/VSRG-DanEstimation-Benchmark" target="_blank" rel="noopener">Leo_Black's
+              benchmark</a>. Every prediction is public. Whole songs were kept out of training for Unseen, though a few
+            parameters of the base physics were tuned with all of them. On the 1,106 maps that 3.3.1, 4.0 and Koishi all read, 4.0 misses by 0.1662 and
+            3.3.1 by 0.1617: slightly behind on this benchmark, and now without borrowing anyone's calculator.</p>
+          <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/ISOR_Rewrite_Unseen.csv"
+              target="_blank" rel="noopener">Unseen.csv</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/ISOR_Rewrite_FullFit.csv"
+              target="_blank" rel="noopener">FullFit.csv</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/README.md" target="_blank"
+              rel="noopener">How ISOR works, in full</a></p>
+        </div>
+        </details>
+      </div>
+    </section>
 
     <!-- The test, in plain sight -->
     <a class="tb tint" id="test" href="try.html" target="_blank" aria-labelledby="tb-h">
@@ -138,24 +559,89 @@
       </span>
     </a>
 
-    <!-- The scale -->
-    <section class="sec scale tint" id="how-it-works">
-      <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>Tune it</h2>
-          <p class="lead">Dans 1 to 10 are numbers; from 11 up, Reform uses Greek letters, α to κ. The decimals say how
-            deep into the tier a map sits. The benchmark counts from the middle of it, so there it is DP minus 0.5.</p>
-        </header>
+    <!-- The end of the road: two notes, one for each system -->
+    <section class="fin tint" id="download" aria-labelledby="fin-h">
+      <div class="fin-s" id="fin">
+        <div class="fin-t">
+          <p class="fc" style="--i:0">FULL COMBO</p>
+          <h2 id="fin-h" style="--i:1">Now get it.</h2>
+          <p style="--i:2">DanOverlay 4.0. Free and open source.</p>
+        </div>
+        <div class="fin-n" id="dl">
+          <a class="dl-n" data-dl="win" style="--s:1" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0/DanOverlay.4.0.exe"><b>Download for Windows</b><small></small></a>
+          <a class="dl-n" data-dl="linux" style="--s:-1" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0/DanOverlay-4.0-linux-x64.tar.gz"><b>Download for Linux</b><small></small></a>
+        </div>
+        <div class="fin-f">
+          <button type="button" class="send" id="send" hidden>Not at your PC? Send yourself the link</button>
+          <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">Source on GitHub</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases" target="_blank" rel="noopener">All releases</a><a href="#setup">How to set it up</a></p>
+        </div>
       </div>
+    </section>
+
+    <!-- Everything else, folded -->
+    <section class="more tint" id="more" aria-label="More about DanOverlay">
+      <div class="wrap">
+        <details class="fold" id="setup">
+          <summary><h2>Setting it up</h2><span>osu!, OBS, a window, Etterna</span></summary>
+          <div class="fold-b">
+        <p class="lead">Open DanOverlay and its control panel shows up in your browser. Everything is switched on from there, and you can use more than one at once.</p>
+        <div class="tracks">
+          <section class="track">
+            <h3><img src="images/ui/osumania.webp" alt="" width="96" height="96" loading="lazy"><span>Inside osu! <small>Windows</small></span></h3>
+            <ol>
+              <li><b>Open tosu</b><span>A small program that reads osu!'s memory. Leave it running.</span></li>
+              <li><b>Press Install in tosu</b><span>In DanOverlay's panel.</span></li>
+              <li><b>Turn on the in-game overlay</b><span>In tosu: Settings, Overlay, In-Game Overlay.</span></li>
+              <li><b>Add it to osu!</b><span>Press Ctrl+Shift+Space in the game and add DanOverlay.</span></li>
+            </ol>
+            <p class="links"><a href="https://github.com/tosuapp/tosu" target="_blank" rel="noopener">Get tosu</a></p>
+          </section>
+          <section class="track">
+            <h3><span>On your stream <small>OBS, Windows and Linux</small></span></h3>
+            <ol>
+              <li><b>Copy the link</b><span>It is in the panel, on the OBS tab.</span></li>
+              <li><b>Add a Browser source</b><span>In OBS: +, then Browser.</span></li>
+              <li><b>Paste it</b><span>And set the size to 800 × 450. The background is transparent.</span></li>
+            </ol>
+          </section>
+          <section class="track">
+            <h3><span>In its own window <small>Windows and Linux</small></span></h3>
+            <ol>
+              <li><b>Turn it on in the panel</b><span>On Windows it starts switched off.</span></li>
+              <li><b>Press Tab</b><span>To keep it on top of everything.</span></li>
+            </ol>
+          </section>
+          <section class="track">
+            <h3><img src="images/ui/etterna.webp" alt="" width="96" height="96" loading="lazy"><span>Etterna <small>Windows</small></span></h3>
+            <ol>
+              <li><b>Let it bridge your theme</b><span>Til Death, Rebirth, Simply Love and _fallback. A <code>.dan_backup</code> is kept.</span></li>
+              <li><b>Turn on the window</b><span>In the panel. Play in windowed or borderless mode.</span></li>
+              <li><b>Play</b><span>Dan, MSD, Wife% and grade update live.</span></li>
+            </ol>
+            <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/ec6ab5bbb49a11bf098546efa8bebac40e4f174e/src/02_runtime_bridge/etterna/bridges/README.md" target="_blank" rel="noopener">Manual bridge guide</a></p>
+          </section>
+        </div>
+        <dl class="compat">
+          <div><dt>osu! stable and lazer</dt><dd>Full support, custom rates included.</dd></div>
+          <div><dt>Keys</dt><dd>4K and 7K.</dd></div>
+          <div><dt>Windows</dt><dd>10 and 11, 64-bit. One .exe, no installer.</dd></div>
+          <div><dt>Linux</dt><dd>x64 with glibc 2.38 or newer: Ubuntu 24.04, Mint 22, Fedora 39, Debian 13, openSUSE Leap 15.6 or an up-to-date Arch. In its window or in OBS, not inside osu!.</dd></div>
+        </dl>
+          </div>
+        </details>
+        <details class="fold" id="how-it-works">
+          <summary><h2>The scale</h2><span>What the numbers and the letters mean</span></summary>
+          <div class="fold-b">
+        <p class="lead">Dans 1 to 10 are numbers; from 11 up, Reform uses Greek letters, α to κ. The decimals say how
+            deep into the tier a map sits. The benchmark counts from the middle of it, so there it is DP minus 0.5.</p>
       <div class="tuner">
         <div class="tn-read" aria-live="off">
-          <p class="tn-num" id="tn-num">14<span>.89</span></p>
-          <p class="tn-bm" id="tn-bm">14.89 DP in the overlay, 14.39 on the benchmark scale</p>
+          <p class="tn-num" id="tn-num">14<span>.85</span></p>
+          <p class="tn-bm" id="tn-bm">14.85 DP in the overlay, 14.35 on the benchmark scale</p>
           <p class="tn-say" id="tn-say"><b>Delta High.</b> The hard end of δ, one step from ε.</p>
         </div>
         <div class="tn" id="tn" tabindex="0" role="slider" aria-label="Dan scale" aria-valuemin="1" aria-valuemax="20.99"
-          aria-valuenow="14.89" aria-valuetext="14.89, Delta High">
+          aria-valuenow="14.85" aria-valuetext="14.85, Delta High">
           <ol class="tn-in">
             <li><b>1</b></li><li><b>2</b></li><li><b>3</b></li><li><b>4</b></li><li><b>5</b></li>
             <li><b>6</b></li><li><b>7</b></li><li><b>8</b></li><li><b>9</b></li><li><b>10</b></li>
@@ -173,17 +659,18 @@
         </div>
         <p class="tn-cr">Drag the dial. Letters drawn by <b>icyilc</b>.</p>
       </div>
-    </section>
-
-    <!-- What it does -->
-    <section class="sec does tint">
-      <div class="wrap">
+          </div>
+        </details>
+        <details class="fold" id="reads">
+          <summary><h2>What else it shows</h2><span>Skillsets, Etterna, keys</span></summary>
+          <div class="fold-b">
+<div class="does">
         <article class="row">
           <div class="row-t">
             <h3>It says what kind of hard</h3>
             <p>Reform or Celestial dan as soon as a map is selected, and the skillset behind it: chordjack, jumpstream,
               handstream, tech or stamina, plus note density over the whole chart. The secondary number is yours to choose:
-              MSD from MinaCalc v527, Quaver's QSR, or both.</p>
+              MSD from MinaCalc v527, Quaver's QSR, or both. They are extra: the dan no longer depends on them.</p>
           </div>
           <figure class="row-v">
             <ul class="msd">
@@ -221,7 +708,7 @@
           </div>
           <ul class="keys" id="keys">
             <li><kbd data-k="g">G</kbd><span>save a chart of the map</span></li>
-            <li><kbd data-k="l">L</kbd><span>open or close the stats drawer</span></li>
+            <li><kbd data-k="l">L</kbd><span>switch the layout</span></li>
             <li><kbd data-k="r">R</kbd><span>free or locked resize</span></li>
             <li><kbd data-k="tab" class="w">Tab</kbd><span>pin it over the game</span></li>
             <li><span class="combo"><kbd data-k="ctrl" class="w">Ctrl</kbd><kbd data-k="1">1</kbd></span><span>Reform, and 2 to 5 for
@@ -229,526 +716,31 @@
             <li><span class="combo"><kbd data-k="ctrl" class="w">Ctrl</kbd><kbd data-k=",">,</kbd></span><span>settings</span></li>
           </ul>
         </article>
-      </div>
-    </section>
-
-    <!-- Skins -->
-    <section class="sec skins tint" id="gallery">
-      <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>Twelve skins</h2>
-          <p class="lead">Same reading, very different opinions about how it should look. These are the real ones, drawn with
-            the overlay's own code and reading the map you picked.</p>
-        </header>
-        <div class="sk" id="sk">
-          <div class="sk-l" role="tablist" aria-label="Skins">
-            <button type="button" role="tab" id="t1" aria-controls="sk-panel" aria-selected="true">Modern</button>
-            <button type="button" role="tab" id="t2" aria-controls="sk-panel" aria-selected="false">Classic</button>
-            <button type="button" role="tab" id="t3" aria-controls="sk-panel" aria-selected="false">Graph</button>
-            <button type="button" role="tab" id="t4" aria-controls="sk-panel" aria-selected="false">Monolith</button>
-            <button type="button" role="tab" id="t5" aria-controls="sk-panel" aria-selected="false">Broadcast Bar</button>
-            <button type="button" role="tab" id="t6" aria-controls="sk-panel" aria-selected="false">Vignette</button>
-            <button type="button" role="tab" id="t7" aria-controls="sk-panel" aria-selected="false">Sunny Rebirth</button>
-            <button type="button" role="tab" id="t8" aria-controls="sk-panel" aria-selected="false">Hero-Dan Lazer</button>
-            <button type="button" role="tab" id="t9" aria-controls="sk-panel" aria-selected="false">Josh type shit</button>
-            <button type="button" role="tab" id="t10" aria-controls="sk-panel" aria-selected="false">Dynamic Orbital Island</button>
-            <button type="button" role="tab" id="t11" aria-controls="sk-panel" aria-selected="false">Chrono-Tachometer Blade</button>
-            <button type="button" role="tab" id="t12" aria-controls="sk-panel" aria-selected="false">Swiss Brutalist Ticker</button>
+</div>
           </div>
-          <div class="sk-s" id="sk-panel" role="tabpanel" aria-labelledby="t1">
-            <div class="sk-live" id="sk-live">
-              <noscript>
-                <img src="images/skins/modern-a.webp" width="1200" height="518" alt="Modern skin reading Delta 2 practice pack: Delta Low, 14.11">
-                <img src="images/skins/classic-a.webp" width="1200" height="512" alt="Classic skin reading WISH by inoqx: Delta High, 14.92">
-                <img src="images/skins/graph.webp" width="963" height="412" alt="Graph skin showing note density over Infinity Tech: Eta Mid-High, 17.84">
-              </noscript>
-            </div>
-            <div class="sk-c">
-              <p id="sk-note">The map's own art behind it (left dark here), and the MSD where you can't miss it. Three layouts.</p>
-              <div class="sk-k">
-                <button type="button" class="sk-b" id="sk-l"><kbd>L</kbd><span>layout: full</span></button>
-                <button type="button" class="sk-b" id="sk-next"><i class="nx" aria-hidden="true"></i><span>next map<small id="sk-map">Crescent Moon Island 1.1×</small></span></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Press G -->
-    <section class="sec pressg tint" id="charts">
-      <div class="wrap pg">
-        <div class="pg-t">
-          <h2>Press G</h2>
-          <p class="lead">With the overlay focused, G saves an 1800×980 PNG of the map to your desktop: density over
-            time, MSD per skillset, sustained and peak NPS. Ten examples, α to κ.</p>
-          <button type="button" class="cap" id="cap" aria-label="Draw the next chart"><span>G</span></button>
-        </div>
-        <figure class="pg-f" id="pg">
-          <a href="images/charts/01-alpha.webp" class="zoom"><img id="pg-a" src="images/charts/01-alpha-1000.webp" width="1800" height="980" loading="lazy" decoding="async"
-              alt="Density chart of Odoru Mizushibuki. Alpha Mid-Low, tech. 31.4 NPS sustained, 50.0 peak."><span class="wipe" id="pg-w" aria-hidden="true"><img id="pg-b" alt="" width="1800" height="980" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></span></a>
-          <figcaption><b id="pg-t">Odoru Mizushibuki</b><span id="pg-s">Alpha Mid-Low, tech. 31.4 NPS sustained, 50.0 peak.</span></figcaption>
-          <div class="pg-l" id="pg-l" role="group" aria-label="Pick a chart">
-            <button type="button" aria-pressed="true" aria-label="Alpha">α</button>
-            <button type="button" aria-pressed="false" aria-label="Beta">β</button>
-            <button type="button" aria-pressed="false" aria-label="Gamma">γ</button>
-            <button type="button" aria-pressed="false" aria-label="Delta">δ</button>
-            <button type="button" aria-pressed="false" aria-label="Epsilon">ε</button>
-            <button type="button" aria-pressed="false" aria-label="Zeta">ζ</button>
-            <button type="button" aria-pressed="false" aria-label="Eta">η</button>
-            <button type="button" aria-pressed="false" aria-label="Theta">θ</button>
-            <button type="button" aria-pressed="false" aria-label="Iota">ι</button>
-            <button type="button" aria-pressed="false" aria-label="Kappa">κ</button>
-          </div>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Engine -->
-    <section class="sec engine tint" id="engine">
-      <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>Four letters, four lanes</h2>
-          <p class="lead">The estimator is called ISOR. It covers 4K rice in Reform and Celestial. LN-heavy and 7K charts
-            are outside it and belong to the legacy engine.</p>
-        </header>
-      </div>
-      <div class="lanes" id="lanes">
-        <article class="lane on" tabindex="0"><div><h3>Isotonic</h3><p>Calibration that can only go up. Pool Adjacent
-              Violators over the difficulty anchors, so raising the rate never lowers the dan. Checked with 0 inversions
-              in 280 cross-rate pairs.</p></div><b aria-hidden="true">I</b></article>
-        <article class="lane" tabindex="0"><div><h3>Strain</h3><p>Finger fatigue as exponential decay at two levels, plus
-              the Shannon entropy of column transitions: how hard it is to guess what comes next.</p></div><b
-            aria-hidden="true">S</b></article>
-        <article class="lane" tabindex="0"><div><h3>Organic</h3><p>A continuous baseline triangulated from star rating,
-              burst density and the MinaCalc skillset profile. No steps, no cliffs between tiers.</p></div><b
-            aria-hidden="true">O</b></article>
-        <article class="lane" tabindex="0"><div><h3>Residual</h3><p>What physics misses, learned. Since 3.3.1 that is five
-              experts behind a smooth gate: Huber and L1 boosted trees, Matérn-3/2 and RBF kernels, and the Phys96
-              anchor.</p></div><b aria-hidden="true">R</b></article>
-      </div>
-      <div class="wrap isor-l">
-        <a class="btn" href="try.html" target="_blank"><span>Put ISOR to the test</span></a>
-        <p>Drop your own .osu files and read what it estimates, in your browser.</p>
-        <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/README.md"
-            target="_blank" rel="noopener">How ISOR works, in full</a></p>
-      </div>
-    </section>
-
-    <!-- Accuracy -->
-    <section class="sec acc tint" id="benchmarks">
-      <div class="wrap">
-        <header class="sh long">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>How close it gets</h2>
-          <p class="lead">Every public dan estimator, run locally on Leo_Black's VSRG DanEstimation Benchmark for
-            osu!mania 4K rice.</p>
-        </header>
-
-        <div class="duel">
-          <p class="duel-t">On all 1,280 rice maps of the benchmark, tiers 1 to 18, ISOR lands within ±0.20 dan of what players give on <b>872</b> <small>(68.1%)</small>, within ±0.50 on <b>1,189</b> <small>(92.9%)</small>, and misses by <b>0.1950</b> dans on average.</p>
-          <p class="duel-n">One step of the five-mark meter is 0.20. These are held-out predictions: each map is read by a model
-            trained without it. The app's own model has seen nearly all of these maps and reads them closer, so that number
-            is not the one quoted.</p>
-        </div>
-
-        <div class="seg" id="seg" role="tablist" aria-label="Benchmark set">
-          <button type="button" role="tab" aria-selected="true" aria-controls="set-high" id="seg-high">Tiers 11 to 17<small>1,114 maps</small></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="set-full" id="seg-full">Tiers 1 to 18<small>1,280 maps</small></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="set-canon" id="seg-canon">Official packs<small>60 maps</small></button>
-        </div>
-        <ul class="leg" aria-label="Distance from the players' dan">
-          <li class="e">±0.20</li><li class="c">±0.50</li><li class="m">±1.00</li><li class="x">further</li>
-        </ul>
-        <div class="set on" id="set-high" role="tabpanel" aria-labelledby="seg-high">
-          <table class="eng">
-            <caption class="sr">Engines on tiers 11 to 17, 1,114 maps</caption>
-            <thead>
-              <tr><th scope="col">Engine</th><th scope="col" class="bar">Where its estimates land</th><th scope="col" aria-sort="ascending"><button type="button" data-c="2" data-dir="1">MAE</button></th><th scope="col"><button type="button" data-c="3" data-dir="1">RMSE</button></th><th scope="col"><button type="button" data-c="4" data-dir="-1">±0.20</button></th><th scope="col"><button type="button" data-c="5" data-dir="-1">±0.50</button></th><th scope="col"><button type="button" data-c="6" data-dir="-1">Answers</button></th></tr>
-            </thead>
-            <tbody>
-            <tr>
-              <th scope="row">Koishi</th>
-              <td class="bar" data-tip="Koishi|±0.20|71.53%|±0.50|97.99%|±1.00|99.91%"><span style="--pe:71.53;--pc:26.46;--pm:1.92;--px:0.09"><i class="e"><b>71.5%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.151">0.1510</td>
-              <td data-l="RMSE" data-v="0.1996">0.1996</td>
-              <td data-l="±0.20" data-v="71.53">71.53%</td>
-              <td data-l="±0.50" data-v="97.99">97.99%</td>
-              <td data-l="Answers" data-v="98.38">1,096<small> / 1,114</small></td>
-            </tr>
-            <tr class="me">
-              <th scope="row">ISOR 3.3.1</th>
-              <td class="bar" data-tip="ISOR 3.3.1|±0.20|72.8%|±0.50|96.41%|±1.00|99.46%"><span style="--pe:72.8;--pc:23.61;--pm:3.05;--px:0.54"><i class="e"><b>72.8%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.1655">0.1655</td>
-              <td data-l="RMSE" data-v="0.2446">0.2446</td>
-              <td data-l="±0.20" data-v="72.8">72.80%</td>
-              <td data-l="±0.50" data-v="96.41">96.41%</td>
-              <td data-l="Answers" data-v="100.00">1,114<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Mixed</th>
-              <td class="bar" data-tip="Mixed|±0.20|69.72%|±0.50|96.01%|±1.00|99.91%"><span style="--pe:69.72;--pc:26.29;--pm:3.9;--px:0.09"><i class="e"><b>69.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.1699">0.1699</td>
-              <td data-l="RMSE" data-v="0.2275">0.2275</td>
-              <td data-l="±0.20" data-v="69.72">69.72%</td>
-              <td data-l="±0.50" data-v="96.01">96.01%</td>
-              <td data-l="Answers" data-v="99.01">1,103<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">XDC1</th>
-              <td class="bar" data-tip="XDC1|±0.20|67.97%|±0.50|95.74%|±1.00|99.73%"><span style="--pe:67.97;--pc:27.77;--pm:3.99;--px:0.27"><i class="e"><b>68.0%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.1717">0.1717</td>
-              <td data-l="RMSE" data-v="0.2314">0.2314</td>
-              <td data-l="±0.20" data-v="67.97">67.97%</td>
-              <td data-l="±0.50" data-v="95.74">95.74%</td>
-              <td data-l="Answers" data-v="98.92">1,102<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">ROXY</th>
-              <td class="bar" data-tip="ROXY|±0.20|63.78%|±0.50|94.98%|±1.00|99.45%"><span style="--pe:63.78;--pc:31.2;--pm:4.47;--px:0.55"><i class="e"><b>63.8%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.198">0.1980</td>
-              <td data-l="RMSE" data-v="0.274">0.2740</td>
-              <td data-l="±0.20" data-v="63.78">63.78%</td>
-              <td data-l="±0.50" data-v="94.98">94.98%</td>
-              <td data-l="Answers" data-v="98.38">1,096<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Azusa</th>
-              <td class="bar" data-tip="Azusa|±0.20|59.13%|±0.50|93.28%|±1.00|98.55%"><span style="--pe:59.13;--pc:34.15;--pm:5.27;--px:1.45"><i class="e"><b>59.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2183">0.2183</td>
-              <td data-l="RMSE" data-v="0.3085">0.3085</td>
-              <td data-l="±0.20" data-v="59.13">59.13%</td>
-              <td data-l="±0.50" data-v="93.28">93.28%</td>
-              <td data-l="Answers" data-v="98.83">1,101<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Companella</th>
-              <td class="bar" data-tip="Companella|±0.20|38.98%|±0.50|76.97%|±1.00|94.56%"><span style="--pe:38.98;--pc:37.99;--pm:17.59;--px:5.44"><i class="e"><b>39.0%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.3666">0.3666</td>
-              <td data-l="RMSE" data-v="0.5061">0.5061</td>
-              <td data-l="±0.20" data-v="38.98">38.98%</td>
-              <td data-l="±0.50" data-v="76.97">76.97%</td>
-              <td data-l="Answers" data-v="99.01">1,103<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Daniel</th>
-              <td class="bar" data-tip="Daniel|±0.20|23.38%|±0.50|67.52%|±1.00|97.91%"><span style="--pe:23.38;--pc:44.14;--pm:30.39;--px:2.09"><i class="e"><b>23.4%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.4088">0.4088</td>
-              <td data-l="RMSE" data-v="0.4809">0.4809</td>
-              <td data-l="±0.20" data-v="23.38">23.38%</td>
-              <td data-l="±0.50" data-v="67.52">67.52%</td>
-              <td data-l="Answers" data-v="98.65">1,099<small> / 1,114</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Sunny (native)</th>
-              <td class="bar" data-tip="Sunny (native)|±0.20|36.17%|±0.50|57.21%|±1.00|91.93%"><span style="--pe:36.17;--pc:21.04;--pm:34.72;--px:8.07"><i class="e"><b>36.2%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.5156">0.5156</td>
-              <td data-l="RMSE" data-v="0.6797">0.6797</td>
-              <td data-l="±0.20" data-v="36.17">36.17%</td>
-              <td data-l="±0.50" data-v="57.21">57.21%</td>
-              <td data-l="Answers" data-v="99.01">1,103<small> / 1,114</small></td>
-            </tr>
-            </tbody>
-          </table>
-          <p class="chart-n">MAE and RMSE in dans, lower is better. Each engine is measured on the maps it answers, so the last column matters: ISOR is the only one that answers all 1,114. Past ±0.50 it misses 3.59% of them; Koishi, 2.01%.</p>
-        </div>
-        <div class="set" id="set-full" role="tabpanel" aria-labelledby="seg-full">
-          <table class="eng">
-            <caption class="sr">Engines on tiers 1 to 18, 1,280 maps</caption>
-            <thead>
-              <tr><th scope="col">Engine</th><th scope="col" class="bar">Where its estimates land</th><th scope="col" aria-sort="ascending"><button type="button" data-c="2" data-dir="1">MAE</button></th><th scope="col"><button type="button" data-c="3" data-dir="1">RMSE</button></th><th scope="col"><button type="button" data-c="4" data-dir="-1">±0.20</button></th><th scope="col"><button type="button" data-c="5" data-dir="-1">±0.50</button></th><th scope="col"><button type="button" data-c="6" data-dir="-1">Answers</button></th></tr>
-            </thead>
-            <tbody>
-            <tr>
-              <th scope="row">Koishi</th>
-              <td class="bar" data-tip="Koishi|±0.20|70.89%|±0.50|97.47%|±1.00|99.91%"><span style="--pe:70.89;--pc:26.58;--pm:2.44;--px:0.09"><i class="e"><b>70.9%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.154">0.1540</td>
-              <td data-l="RMSE" data-v="0.2046">0.2046</td>
-              <td data-l="±0.20" data-v="70.89">70.89%</td>
-              <td data-l="±0.50" data-v="97.47">97.47%</td>
-              <td data-l="Answers" data-v="86.41">1,106<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">XDC1</th>
-              <td class="bar" data-tip="XDC1|±0.20|66.87%|±0.50|94.67%|±1.00|99.48%"><span style="--pe:66.87;--pc:27.8;--pm:4.81;--px:0.52"><i class="e"><b>66.9%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.1803">0.1803</td>
-              <td data-l="RMSE" data-v="0.2498">0.2498</td>
-              <td data-l="±0.20" data-v="66.87">66.87%</td>
-              <td data-l="±0.50" data-v="94.67">94.67%</td>
-              <td data-l="Answers" data-v="89.38">1,144<small> / 1,280</small></td>
-            </tr>
-            <tr class="me">
-              <th scope="row">ISOR 3.3.1</th>
-              <td class="bar" data-tip="ISOR 3.3.1|±0.20|68.12%|±0.50|92.89%|±1.00|98.67%"><span style="--pe:68.12;--pc:24.77;--pm:5.78;--px:1.33"><i class="e"><b>68.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.195">0.1950</td>
-              <td data-l="RMSE" data-v="0.2949">0.2949</td>
-              <td data-l="±0.20" data-v="68.12">68.12%</td>
-              <td data-l="±0.50" data-v="92.89">92.89%</td>
-              <td data-l="Answers" data-v="100.00">1,280<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Mixed</th>
-              <td class="bar" data-tip="Mixed|±0.20|65.06%|±0.50|91.2%|±1.00|98.73%"><span style="--pe:65.06;--pc:26.14;--pm:7.53;--px:1.27"><i class="e"><b>65.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2075">0.2075</td>
-              <td data-l="RMSE" data-v="0.302">0.3020</td>
-              <td data-l="±0.20" data-v="65.06">65.06%</td>
-              <td data-l="±0.50" data-v="91.2">91.20%</td>
-              <td data-l="Answers" data-v="98.59">1,262<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">ROXY</th>
-              <td class="bar" data-tip="ROXY|±0.20|62.65%|±0.50|93.66%|±1.00|98.66%"><span style="--pe:62.65;--pc:31.01;--pm:5;--px:1.34"><i class="e"><b>62.6%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2093">0.2093</td>
-              <td data-l="RMSE" data-v="0.2966">0.2966</td>
-              <td data-l="±0.20" data-v="62.65">62.65%</td>
-              <td data-l="±0.50" data-v="93.66">93.66%</td>
-              <td data-l="Answers" data-v="87.42">1,119<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Azusa</th>
-              <td class="bar" data-tip="Azusa|±0.20|55.32%|±0.50|88.33%|±1.00|97.30%"><span style="--pe:55.32;--pc:33.01;--pm:8.97;--px:2.7"><i class="e"><b>55.3%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2555">0.2555</td>
-              <td data-l="RMSE" data-v="0.3713">0.3713</td>
-              <td data-l="±0.20" data-v="55.32">55.32%</td>
-              <td data-l="±0.50" data-v="88.33">88.33%</td>
-              <td data-l="Answers" data-v="98.44">1,260<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Daniel</th>
-              <td class="bar" data-tip="Daniel|±0.20|22.72%|±0.50|66.4%|±1.00|96.84%"><span style="--pe:22.72;--pc:43.68;--pm:30.44;--px:3.16"><i class="e"><b>22.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.4216">0.4216</td>
-              <td data-l="RMSE" data-v="0.5012">0.5012</td>
-              <td data-l="±0.20" data-v="22.72">22.72%</td>
-              <td data-l="±0.50" data-v="66.4">66.40%</td>
-              <td data-l="Answers" data-v="89.06">1,140<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Companella</th>
-              <td class="bar" data-tip="Companella|±0.20|37.08%|±0.50|73.06%|±1.00|91.92%"><span style="--pe:37.08;--pc:35.98;--pm:18.86;--px:8.08"><i class="e"><b>37.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.4276">0.4276</td>
-              <td data-l="RMSE" data-v="0.6408">0.6408</td>
-              <td data-l="±0.20" data-v="37.08">37.08%</td>
-              <td data-l="±0.50" data-v="73.06">73.06%</td>
-              <td data-l="Answers" data-v="98.59">1,262<small> / 1,280</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Sunny (native)</th>
-              <td class="bar" data-tip="Sunny (native)|±0.20|35.1%|±0.50|55.07%|±1.00|88.59%"><span style="--pe:35.1;--pc:19.97;--pm:33.52;--px:11.41"><i class="e"><b>35.1%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.5563">0.5563</td>
-              <td data-l="RMSE" data-v="0.7452">0.7452</td>
-              <td data-l="±0.20" data-v="35.1">35.10%</td>
-              <td data-l="±0.50" data-v="55.07">55.07%</td>
-              <td data-l="Answers" data-v="98.59">1,262<small> / 1,280</small></td>
-            </tr>
-            </tbody>
-          </table>
-          <p class="chart-n">The whole rice scale. Koishi, XDC1, ROXY and Daniel answer between 86% and 90% of it, so their averages cover fewer maps.</p>
-        </div>
-        <div class="set" id="set-canon" role="tabpanel" aria-labelledby="seg-canon">
-          <table class="eng">
-            <caption class="sr">Engines on the official Dan Reform packs</caption>
-            <thead>
-              <tr><th scope="col">Engine</th><th scope="col" class="bar">Where its estimates land</th><th scope="col" aria-sort="ascending"><button type="button" data-c="2" data-dir="1">MAE</button></th><th scope="col"><button type="button" data-c="3" data-dir="1">RMSE</button></th><th scope="col"><button type="button" data-c="4" data-dir="-1">±0.20</button></th><th scope="col"><button type="button" data-c="5" data-dir="-1">±0.50</button></th><th scope="col"><button type="button" data-c="6" data-dir="-1">Answers</button></th></tr>
-            </thead>
-            <tbody>
-            <tr>
-              <th scope="row">Koishi</th>
-              <td class="bar" data-tip="Koishi|±0.20|54.17%|±0.50|89.58%"><span style="--pe:54.17;--pc:35.41;--pm:0;--px:10.42"><i class="e"><b>54.2%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2253">0.2253</td>
-              <td data-l="RMSE" data-v="0.3054">0.3054</td>
-              <td data-l="±0.20" data-v="54.17">54.17%</td>
-              <td data-l="±0.50" data-v="89.58">89.58%</td>
-              <td data-l="Answers" data-v="36.64">48<small> / 131</small></td>
-            </tr>
-            <tr>
-              <th scope="row">ROXY</th>
-              <td class="bar" data-tip="ROXY|±0.20|56.5%|±0.50|93.5%"><span style="--pe:56.5;--pc:37;--pm:0;--px:6.5"><i class="e"><b>56.5%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.2435">0.2435</td>
-              <td data-l="RMSE" data-v="0.3231">0.3231</td>
-              <td data-l="±0.20" data-v="56.5">56.5%</td>
-              <td data-l="±0.50" data-v="93.5">93.5%</td>
-              <td data-l="Answers" data-v="76.67">46<small> / 60</small></td>
-            </tr>
-            <tr class="me">
-              <th scope="row">ISOR 3.2</th>
-              <td class="bar" data-tip="ISOR 3.2|±0.20|40%|±0.50|85%"><span style="--pe:40;--pc:45;--pm:0;--px:15"><i class="e"><b>40.0%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.3213">0.3213</td>
-              <td data-l="RMSE" data-v="0.4503">0.4503</td>
-              <td data-l="±0.20" data-v="40">40.0%</td>
-              <td data-l="±0.50" data-v="85">85.0%</td>
-              <td data-l="Answers" data-v="100.00">60<small> / 60</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Daniel</th>
-              <td class="bar" data-tip="Daniel|±0.20|39.2%|±0.50|78.4%"><span style="--pe:39.2;--pc:39.2;--pm:0;--px:21.6"><i class="e"><b>39.2%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.3235">0.3235</td>
-              <td data-l="RMSE" data-v="0.4286">0.4286</td>
-              <td data-l="±0.20" data-v="39.2">39.2%</td>
-              <td data-l="±0.50" data-v="78.4">78.4%</td>
-              <td data-l="Answers" data-v="85.00">51<small> / 60</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Mixed</th>
-              <td class="bar" data-tip="Mixed|±0.20|51.7%|±0.50|83.3%"><span style="--pe:51.7;--pc:31.6;--pm:0;--px:16.7"><i class="e"><b>51.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.3433">0.3433</td>
-              <td data-l="RMSE" data-v="0.5199">0.5199</td>
-              <td data-l="±0.20" data-v="51.7">51.7%</td>
-              <td data-l="±0.50" data-v="83.3">83.3%</td>
-              <td data-l="Answers" data-v="100.00">60<small> / 60</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Sunny (native)</th>
-              <td class="bar" data-tip="Sunny (native)|±0.20|56.7%|±0.50|70%"><span style="--pe:56.7;--pc:13.3;--pm:0;--px:30"><i class="e"><b>56.7%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.345">0.3450</td>
-              <td data-l="RMSE" data-v="0.5074">0.5074</td>
-              <td data-l="±0.20" data-v="56.7">56.7%</td>
-              <td data-l="±0.50" data-v="70">70.0%</td>
-              <td data-l="Answers" data-v="100.00">60<small> / 60</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Azusa</th>
-              <td class="bar" data-tip="Azusa|±0.20|38.3%|±0.50|78.3%"><span style="--pe:38.3;--pc:40;--pm:0;--px:21.7"><i class="e"><b>38.3%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.3552">0.3552</td>
-              <td data-l="RMSE" data-v="0.4762">0.4762</td>
-              <td data-l="±0.20" data-v="38.3">38.3%</td>
-              <td data-l="±0.50" data-v="78.3">78.3%</td>
-              <td data-l="Answers" data-v="100.00">60<small> / 60</small></td>
-            </tr>
-            <tr>
-              <th scope="row">Companella</th>
-              <td class="bar" data-tip="Companella|±0.20|35%|±0.50|58.3%"><span style="--pe:35;--pc:23.3;--pm:0;--px:41.7"><i class="e"><b>35.0%</b></i><i class="c"></i><i class="m"></i><i class="x"></i></span></td>
-              <td data-l="MAE" data-v="0.7313">0.7313</td>
-              <td data-l="RMSE" data-v="1.0728">1.0728</td>
-              <td data-l="±0.20" data-v="35">35.0%</td>
-              <td data-l="±0.50" data-v="58.3">58.3%</td>
-              <td data-l="Answers" data-v="100.00">60<small> / 60</small></td>
-            </tr>
-            </tbody>
-          </table>
-          <p class="chart-n">Sixty maps from the official Dan Reform course packs (DDMythical, Emik03, Thaumiel, Cloverwisp). This is ISOR's weakest set: mostly high-tier courses outside the rice model's gate, where the physics answers alone. ROXY and Daniel answer part of it. Koishi files no result for these 60, so its row is 48 of the wider 131-map set; on those same 48, ISOR scores 0.2844.</p>
-        </div>
-
-        <div class="chart">
-          <div class="chart-h">
-            <h3>Where it misses</h3>
-            <p>Each dot is a map. Height is how far the estimate lands from the dan players give it. It is tightest around
-              γ and δ, where most of the benchmark is, and loosest below α. Pick one to see both numbers: the overlay's DP
-              and, in brackets, the benchmark's.</p>
-            <div class="fil" id="fil-miss" role="group" aria-label="Filter by skillset">
-              <button type="button" aria-pressed="true" data-f="all">All</button>
-              <button type="button" aria-pressed="false" data-f="jack">Jack</button>
-              <button type="button" aria-pressed="false" data-f="speed">Speed</button>
-              <button type="button" aria-pressed="false" data-f="tech">Tech</button>
-              <button type="button" aria-pressed="false" data-f="stamina">Stamina</button>
-              <button type="button" aria-pressed="false" data-f="course">Courses</button>
-            </div>
-          </div>
-          <ul class="leg leg-b" id="l-miss">
-            <li style="--c:#0fa3d1"><b>Exact</b><span>within ±0.20, 872 (68.1%)</span></li>
-            <li style="--c:#8b6bff"><b>Close</b><span>within ±0.50, 317 (24.8%)</span></li>
-            <li style="--c:#e0913f"><b>Moderate</b><span>within ±1.00, 74 (5.8%)</span></li>
-            <li style="--c:#ff2468"><b>Miss</b><span>further, 17 (1.3%)</span></li>
-          </ul>
-          <div class="plot" id="c-miss" style="--h:480"></div>
-          <p class="chart-n" id="n-miss" aria-live="polite">&nbsp;</p>
-        </div>
-
-        <div class="chart two">
-          <div>
-            <div class="chart-h">
-              <h3>Shape of the error</h3>
-              <p>Bars are ISOR, the outline is the engine you pick. Tiers 11 to 17, share of the maps each one answers.</p>
-              <div class="fil" id="fil-hist" role="group" aria-label="Compare ISOR with">
-                <button type="button" aria-pressed="true" data-e="Koishi">Koishi</button>
-                <button type="button" aria-pressed="false" data-e="XDC1">XDC1</button>
-                <button type="button" aria-pressed="false" data-e="Mixed">Mixed</button>
-                <button type="button" aria-pressed="false" data-e="Roxy">ROXY</button>
-                <button type="button" aria-pressed="false" data-e="Azusa">Azusa</button>
-                <button type="button" aria-pressed="false" data-e="Daniel">Daniel</button>
-              </div>
-            </div>
-            <div class="plot" id="c-hist" style="--h:320"></div>
-            <p class="chart-n" id="n-hist" aria-live="polite">&nbsp;</p>
-          </div>
-          <div>
-            <div class="chart-h">
-              <h3>By skillset</h3>
-              <p>Average error in dans, tiers 11 to 17. Shorter is better. Each engine on the maps it answers.</p>
-            </div>
-            <div class="minis">
-              <div><h4>Stamina <small>283 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1354"></i><b>0.1354</b></li><li class="me"><span>ISOR</span><i style="--v:0.1379"></i><b>0.1379</b></li><li><span>Mixed</span><i style="--v:0.1465"></i><b>0.1465</b></li><li><span>XDC1</span><i style="--v:0.1537"></i><b>0.1537</b></li><li><span>ROXY</span><i style="--v:0.1713"></i><b>0.1713</b></li><li><span>Azusa</span><i style="--v:0.1773"></i><b>0.1773</b></li><li><span>Daniel</span><i style="--v:0.4172"></i><b>0.4172</b></li></ul></div>
-              <div><h4>Jack <small>364 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1458"></i><b>0.1458</b></li><li><span>Mixed</span><i style="--v:0.1586"></i><b>0.1586</b></li><li><span>XDC1</span><i style="--v:0.1592"></i><b>0.1592</b></li><li class="me"><span>ISOR</span><i style="--v:0.1679"></i><b>0.1679</b></li><li><span>ROXY</span><i style="--v:0.1961"></i><b>0.1961</b></li><li><span>Azusa</span><i style="--v:0.2156"></i><b>0.2156</b></li><li><span>Daniel</span><i style="--v:0.3734"></i><b>0.3734</b></li></ul></div>
-              <div><h4>Speed <small>247 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1583"></i><b>0.1583</b></li><li class="me"><span>ISOR</span><i style="--v:0.1761"></i><b>0.1761</b></li><li><span>XDC1</span><i style="--v:0.1827"></i><b>0.1827</b></li><li><span>Mixed</span><i style="--v:0.1896"></i><b>0.1896</b></li><li><span>ROXY</span><i style="--v:0.2129"></i><b>0.2129</b></li><li><span>Azusa</span><i style="--v:0.2568"></i><b>0.2568</b></li><li><span>Daniel</span><i style="--v:0.4033"></i><b>0.4033</b></li></ul></div>
-              <div><h4>Tech <small>208 maps</small></h4><ul class="mini"><li><span>Koishi</span><i style="--v:0.1735"></i><b>0.1735</b></li><li class="me"><span>ISOR</span><i style="--v:0.1797"></i><b>0.1797</b></li><li><span>Mixed</span><i style="--v:0.1875"></i><b>0.1875</b></li><li><span>XDC1</span><i style="--v:0.1917"></i><b>0.1917</b></li><li><span>ROXY</span><i style="--v:0.2138"></i><b>0.2138</b></li><li><span>Azusa</span><i style="--v:0.2209"></i><b>0.2209</b></li><li><span>Daniel</span><i style="--v:0.4504"></i><b>0.4504</b></li></ul></div>
-            </div>
-            <p class="chart-n">Of these seven, Koishi has the lowest error in all four. ISOR comes second in stamina, speed and
-              tech, fourth in jack.</p>
-          </div>
-        </div>
-
-        <div class="chart">
-          <div class="chart-h">
-            <h3>Head to head</h3>
-            <p>Same map, two engines: whose estimate is closer? Full scale, tiers 1 to 18, only maps both answer.</p>
-          </div>
-          <ul class="h2h">
-            <li data-tip="ISOR vs Koishi, 1,106 maps|ISOR closer|532 (48.1%)|tied|32 (2.9%)|Koishi closer|542 (49.0%)"><span>Koishi</span><div style="--w:48.10;--t:2.89;--l:49.01"><i class="w"><b>532</b></i><i class="t"></i><i class="l"><b>542</b></i></div><em>0.1617<small> vs 0.1540</small></em></li>
-            <li data-tip="ISOR vs XDC1, 1,144 maps|ISOR closer|574 (50.2%)|tied|45 (3.9%)|XDC1 closer|525 (45.9%)"><span>XDC1</span><div style="--w:50.17;--t:3.93;--l:45.89"><i class="w"><b>574</b></i><i class="t"></i><i class="l"><b>525</b></i></div><em>0.1674<small> vs 0.1803</small></em></li>
-            <li data-tip="ISOR vs Mixed, 1,262 maps|ISOR closer|682 (54.0%)|tied|37 (2.9%)|Mixed closer|543 (43.0%)"><span>Mixed</span><div style="--w:54.04;--t:2.93;--l:43.03"><i class="w"><b>682</b></i><i class="t"></i><i class="l"><b>543</b></i></div><em>0.1864<small> vs 0.2075</small></em></li>
-            <li data-tip="ISOR vs Azusa, 1,260 maps|ISOR closer|747 (59.3%)|tied|47 (3.7%)|Azusa closer|466 (37.0%)"><span>Azusa</span><div style="--w:59.29;--t:3.73;--l:36.98"><i class="w"><b>747</b></i><i class="t"></i><i class="l"><b>466</b></i></div><em>0.1862<small> vs 0.2555</small></em></li>
-            <li data-tip="ISOR vs ROXY, 1,119 maps|ISOR closer|666 (59.5%)|tied|42 (3.8%)|ROXY closer|411 (36.7%)"><span>ROXY</span><div style="--w:59.52;--t:3.75;--l:36.73"><i class="w"><b>666</b></i><i class="t"></i><i class="l"><b>411</b></i></div><em>0.1656<small> vs 0.2093</small></em></li>
-            <li data-tip="ISOR vs Companella, 1,262 maps|ISOR closer|924 (73.2%)|tied|24 (1.9%)|Companella closer|314 (24.9%)"><span>Companella</span><div style="--w:73.22;--t:1.90;--l:24.88"><i class="w"><b>924</b></i><i class="t"></i><i class="l"><b>314</b></i></div><em>0.1864<small> vs 0.4276</small></em></li>
-            <li data-tip="ISOR vs Sunny, 1,262 maps|ISOR closer|977 (77.4%)|tied|6 (0.5%)|Sunny closer|279 (22.1%)"><span>Sunny</span><div style="--w:77.42;--t:0.48;--l:22.11"><i class="w"><b>977</b></i><i class="t"></i><i class="l"><b>279</b></i></div><em>0.1864<small> vs 0.5563</small></em></li>
-            <li data-tip="ISOR vs Daniel, 1,140 maps|ISOR closer|934 (81.9%)|tied|12 (1.1%)|Daniel closer|194 (17.0%)"><span>Daniel</span><div style="--w:81.93;--t:1.05;--l:17.02"><i class="w"><b>934</b></i><i class="t"></i><i class="l"><b>194</b></i></div><em>0.1679<small> vs 0.4216</small></em></li>
-          </ul>
-          <p class="chart-n">Number in each bar: maps where that engine was closer. Right column: average error on those same maps, ISOR first.</p>
-        </div>
-
-        <div class="note">
-          <p>These numbers come from independent local runs that follow the method and map pool of <a
-              href="https://github.com/LeoBlackMT/VSRG-DanEstimation-Benchmark" target="_blank" rel="noopener">Leo_Black's
-              benchmark</a>. Every prediction row, for all 1,382 maps, is public.</p>
-          <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/ISOR.csv"
-              target="_blank" rel="noopener">Raw predictions (ISOR.csv)</a><a
-              href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/08_isor_engine/README.md" target="_blank"
-              rel="noopener">Method and caveats</a></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Honesty -->
-    <section class="sec honest tint" id="honesty">
-      <div class="wrap">
-        <header class="sh long">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>It's not always right</h2>
-          <p class="lead">Straight answer: <b>it works well most of the time</b>, and then occasionally it'll confidently
+        </details>
+        <details class="fold" id="honesty">
+          <summary><h2>It's not always right</h2><span>And when it misses, it misses</span></summary>
+          <div class="fold-b">
+        <p class="lead">Straight answer: <b>it works well most of the time</b>, and then occasionally it'll confidently
             call your Zeta-tier speedjack map "Delta High" and act completely normal about it.</p>
-        </header>
         <div class="ho">
           <div class="ho-l">
-            <details name="ho" open>
+            <details open>
               <summary>Wrong reads will happen</summary>
               <p>Anything with unusual density, hybrid patterns, or charts between two skillsets — the classifier can
                 misfire. Sometimes badly. I hope the upcoming rescues and corrections will help, but honestly some maps
                 are just hard to classify.</p>
             </details>
-            <details name="ho">
+            <details>
               <summary>Genuinely absurd results are real</summary>
               <p>If it reads your Eta stamina marathon as "Alpha LOW" — that's not a glitch, it's just the algorithm having
                 a terrible moment. No crash, no warning.</p>
             </details>
-            <details name="ho">
+            <details>
               <summary>Getting patched, for real</summary>
               <p>Every bad call gets investigated. The goal is always a structural fix — not a special case for one map,
                 but a change that handles that class of chart correctly.</p>
-            </details>
-            <details name="ho">
-              <summary>In 3.3.1, the MSD can go missing</summary>
-              <p>On very dense maps at high rates the app can lose the MSD and read far too high. Soldiers Of The Stamina x1.4
-                at 1.1× says 18.72; with its MSD it is 15.35. It is a bug, not a bad guess.</p>
             </details>
           </div>
           <blockquote>It's like asking a friend who plays a ton of osu!mania to size up any map on the spot. Knows the
@@ -759,78 +751,57 @@
           <h3>The six worst reads in the benchmark</h3>
           <p class="chart-n">DP as the overlay shows it. In brackets, the benchmark's own number (DP minus 0.5).</p>
           <ol class="wo">
-            <li style="--p:11.25;--q:8.97"><span>4k Earthquake Jack Pack - Neurocore - Atlantis (Cut ver.)</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 11.75 <i>(11.25)</i></span> <span><small>it said</small> 9.47 <i>(8.97)</i></span> <b>−2.28</b></em></li>
-            <li style="--p:17.95;--q:16.23"><span>Kopophobia &amp; SpaceChimp - No Time to Die</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 18.45 <i>(17.95)</i></span> <span><small>it said</small> 16.73 <i>(16.23)</i></span> <b>−1.72</b></em></li>
-            <li style="--p:14;--q:12.35"><span>The Bird's Midair Heatstroke x1.5</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 14.50 <i>(14.00)</i></span> <span><small>it said</small> 12.85 <i>(12.35)</i></span> <b>−1.65</b></em></li>
-            <li style="--p:10.8;--q:9.24"><span>Nexon - Pulse Resonance</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 11.30 <i>(10.80)</i></span> <span><small>it said</small> 9.74 <i>(9.24)</i></span> <b>−1.56</b></em></li>
-            <li style="--p:12.4;--q:10.88"><span>Lolit Speed</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 12.90 <i>(12.40)</i></span> <span><small>it said</small> 11.38 <i>(10.88)</i></span> <b>−1.52</b></em></li>
-            <li style="--p:13.6;--q:15.05"><span>EVERYTHING BLACK</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 14.10 <i>(13.60)</i></span> <span><small>it said</small> 15.55 <i>(15.05)</i></span> <b>+1.45</b></em></li>
+            <li style="--p:10.8;--q:8.98"><span>Nexon - Pulse Resonance</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 11.30 <i>(10.80)</i></span> <span><small>it said</small> 9.48 <i>(8.98)</i></span> <b>−1.82</b></em></li>
+            <li style="--p:8;--q:9.69"><span>Anguish(8)</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 8.50 <i>(8.00)</i></span> <span><small>it said</small> 10.19 <i>(9.69)</i></span> <b>+1.69</b></em></li>
+            <li style="--p:3.6;--q:5.16"><span>Koi Kou Enishi(rg3v3)</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 4.10 <i>(3.60)</i></span> <span><small>it said</small> 5.66 <i>(5.16)</i></span> <b>+1.56</b></em></li>
+            <li style="--p:8;--q:9.52"><span>Trickstarz</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 8.50 <i>(8.00)</i></span> <span><small>it said</small> 10.02 <i>(9.52)</i></span> <b>+1.52</b></em></li>
+            <li style="--p:10.5;--q:11.9"><span>I Love It(lynessa)</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 11.00 <i>(10.50)</i></span> <span><small>it said</small> 12.40 <i>(11.90)</i></span> <b>+1.40</b></em></li>
+            <li style="--p:1;--q:2.35"><span>Tommorow Perfume</span><div aria-hidden="true"><i></i></div><em><span><small>players</small> 1.50 <i>(1.00)</i></span> <span><small>it said</small> 2.85 <i>(2.35)</i></span> <b>+1.35</b></em></li>
           </ol>
         </div>
-      </div>
-    </section>
-
-    <!-- Setup -->
-    <section class="sec setup tint" id="setup">
-      <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>Setting it up</h2>
-          <p class="lead">The .exe runs as it is, with no installer. What you do depends on the game.</p>
-        </header>
-        <div class="tracks">
-          <section class="track">
-            <h3><img src="images/ui/osumania.webp" alt="" width="96" height="96" loading="lazy">osu!mania</h3>
-            <ol>
-              <li><b>Open osu!</b><span>Stable or lazer, at song select.</span></li>
-              <li><b>Run tosu</b><span>A small background program that reads osu!'s memory. The overlay needs it.</span></li>
-              <li><b>Run DanOverlay.exe</b><span>It finds tosu on its own.</span></li>
-            </ol>
-            <p class="links"><a href="https://github.com/tosuapp/tosu" target="_blank" rel="noopener">Get tosu</a></p>
-          </section>
-          <section class="track">
-            <h3><img src="images/ui/etterna.webp" alt="" width="96" height="96" loading="lazy">Etterna</h3>
-            <ol>
-              <li><b>Run DanOverlay.exe</b><span>It detects the themes you have.</span></li>
-              <li><b>Let it bridge your theme</b><span>Til Death, Rebirth, Simply Love and _fallback. A
-                  <code>.dan_backup</code> is kept.</span></li>
-              <li><b>Play</b><span>Dan, MSD, Wife% and grade update live.</span></li>
-            </ol>
-            <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/ec6ab5bbb49a11bf098546efa8bebac40e4f174e/src/02_runtime_bridge/etterna/bridges/README.md"
-                target="_blank" rel="noopener">Manual bridge guide</a></p>
-          </section>
-        </div>
-        <dl class="compat">
-          <div><dt>osu! stable</dt><dd>Full support.</dd></div>
-          <div><dt>Etterna</dt><dd>Native .sm and .ssc, Wife% tracking.</dd></div>
-          <div><dt>osu! lazer</dt><dd>Full support, custom rates included.</dd></div>
-          <div><dt>Keys</dt><dd>4K and 7K.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <!-- Download -->
-    <section class="dl tint" id="download">
-      <a class="dl-a" id="dl" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/3.3.1/DanOverlay.3.3.1.exe">
-        <span class="dl-l" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="dl-t">Download<br>DanOverlay</span>
-        <span class="dl-m"><b>3.3.1</b><span>DanOverlay.3.3.1.exe, 74 MB</span><span>Windows 10 and 11, 64-bit</span><span>osu! (with
-            tosu) or Etterna</span></span>
-      </a>
-      <p class="wrap links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">Source
-          on GitHub</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases" target="_blank" rel="noopener">All
-          releases</a></p>
-    </section>
-
-    <!-- Changelog -->
-    <section class="sec log tint" id="changelog">
-      <div class="wrap">
-        <header class="sh long">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>Changelog</h2>
-        </header>
+          </div>
+        </details>
+        <details class="fold" id="changelog">
+          <summary><h2>Changelog</h2><span>What changed in 4.0, and before</span></summary>
+          <div class="fold-b">
         <div class="rels">
-          <details class="big" id="cl-v3-3-1" open>
+          <details class="big" id="cl-v4-0" open>
+            <summary><b>4.0</b><span>A new engine, everywhere you play</span><time>December 26, 2026</time></summary>
+            <div>
+<h4>ISOR, rewritten</h4>
+<ul>
+<li><strong>Its own engine:</strong> No MinaCalc and no Sunny SR. It simulates how fingers move, how patterns are read and how fatigue builds up, and finds how good a player has to be to reach 96%.</li>
+<li><strong>Consistent:</strong> A map and its mirror read the same, and a higher rate never reads lower.</li>
+<li><strong>Accuracy:</strong> On songs kept out of training it lands within ±0.20 dan on 65.3% of 1,295 maps, and within ±0.50 on 92.7%. Slightly behind 3.3.1 on this benchmark, and now without anyone else's calculator.</li>
+<li><strong>Three scales:</strong> Reform, Celestial and, new on ISOR, Signicial, in its first calibration. LN courses and 7K are still read by the Legacy engine.</li>
+</ul>
+<h4>tosu, OBS or a window</h4>
+<ul>
+<li><strong>Where you want it:</strong> Inside osu! with tosu (Windows), as a Browser source in OBS, or in its own window. Change between them without restarting.</li>
+<li><strong>One control panel:</strong> Each place has its own skin, background, format and size, with a live preview.</li>
+<li><strong>Linux:</strong> The same engine and skins, in a window or in OBS.</li>
+</ul>
+<h4>Lighter</h4>
+<ul>
+<li><strong>Less memory:</strong> Around 75 MB playing osu!, where 3.3.1 took around 270 on the same laptop. Yours will be different, and it goes up for a moment at start.</li>
+<li><strong>The dan comes first:</strong> It shows as soon as it is ready; MSD and QSR follow.</li>
+<li><strong>Quieter:</strong> A smaller file on Windows, and the window stops drawing behind a full-screen game.</li>
+</ul>
+<h4>Skins and music</h4>
+<ul>
+<li><strong>Fifteen skins, three of them new:</strong> Course, Pulse and Josh type shit v2, with pulses on the beat and the drops of the song.</li>
+<li><strong>Live performance:</strong> In Course, your accuracy, the level you are playing at and what is missing for the next clear.</li>
+<li><strong>Dan Reform marathons, followed live:</strong> Accuracy by stage or by song, and a summary at the end.</li>
+</ul>
+<h4>Etterna</h4>
+<ul>
+<li><strong>More on screen:</strong> Star rating, rate, density graph and beat pulses, while you play and in the song preview. <code>.sm</code> files are read better too.</li>
+</ul>
+<p><strong>Coming from 3.3.1?</strong> Download it from here: that version does not update itself. From 4.0 on, DanOverlay tells you when there is a new one.</p>
+<p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0/DanOverlay.4.0.exe">Windows (44 MB)</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0/DanOverlay-4.0-linux-x64.tar.gz">Linux (191 MB)</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/tag/4.0" target="_blank" rel="noopener">Full release notes</a></p>
+            </div>
+          </details>
+          <details id="cl-v3-3-1">
             <summary><b>3.3.1</b><span>Algorithm-Only Update: Smooth C&sup1; MoE &amp; ISOR-Phys96 (4K Rice)</span><time>November 2026</time></summary>
             <div>
 <h4>Algorithm-Only Update: Smooth C&sup1; MoE &amp; ISOR-Phys96 (4K Rice)</h4>
@@ -1261,6 +1232,8 @@ regardless of map detection.</li>
             </div>
           </details>
         </div>
+          </div>
+        </details>
       </div>
     </section>
   </main>
@@ -1286,25 +1259,28 @@ regardless of map detection.</li>
         <div><dt>icyilc</dt><dd>The Reform dan letters, α to κ.</dd></div>
         <div><dt>JoseMGS3 (DanielEtterna)</dt><dd>Etterna Lua bridge knowledge and code reference, through
             <code>DanielEtterna</code>.</dd></div>
-        <div><dt>MinaCalc and tosu</dt><dd>Skillset classification (MSD) and the bridge that reads osu!'s memory.</dd></div>
+        <div><dt>Music on this page</dt><dd>Space Walk by StudioKolomna, Window to Space by Rockot and Dawn by Chill_Background, from Pixabay.</dd></div>
+        <div><dt>MinaCalc, QSR and tosu</dt><dd>Etterna's skillset rating (MSD), Quaver's difficulty rating, and the bridge that reads osu!'s memory.</dd></div>
       </dl>
-      <p class="end"><span>DanOverlay 3.3.1, MIT license</span><a href="https://github.com/acarranzao1a-png/Dan-Overlay"
+      <p class="end"><span>DanOverlay 4.0, MIT license</span><a href="https://github.com/acarranzao1a-png/Dan-Overlay"
           target="_blank" rel="noopener">GitHub</a><span>Not affiliated with osu! or the Reform project</span></p>
     </div>
   </footer>
 
   <!-- Phone navigation: four keys -->
   <nav class="k4 tint" aria-label="Quick navigation">
-    <a href="#gallery">Skins</a><a href="#benchmarks">Accuracy</a><a href="#test">Test ISOR</a><a href="#download">Get it</a>
+    <a href="#gallery">Skins</a><a href="#benchmarks">Benchmark</a><a href="#test">Test ISOR</a><a href="#download">Get it</a>
   </nav>
 
   <dialog class="lb" id="lb" aria-label="Full-size chart"><img alt=""><button type="button" aria-label="Close">Close</button></dialog>
   <div class="tip" id="tip" role="status" hidden></div>
 
   <script src="dans.js?v=19" defer></script>
-  <script src="maps.js?v=19" defer></script>
-  <script src="backdrop.js?v=19" defer></script>
-  <script src="script.js?v=19" defer></script>
+  <script src="maps.js?v=20" defer></script>
+  <script src="world.js?v=6" defer></script>
+  <script src="music.js?v=2" defer></script>
+  <script src="launch.js?v=10" defer></script>
+  <script src="script.js?v=24" defer></script>
 </body>
 
 </html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>Course, a DanOverlay skin</title>
+  <!-- The skin as it is in the app: its markup, its styles and its scripts. Edit them there, not here -->
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../calc/calc.css" />
+  <link rel="stylesheet" href="skin.css" />
+  <link rel="stylesheet" href="../result/result-splash.css" />
+</head>
+
+<body>
+  <div class="js-offscreen" aria-hidden="true" style="position:absolute;left:-9999px">
+    <div id="danLine"></div>
+    <div id="drainBar"></div>
+    <div id="danDpRow"></div>
+    <div id="mapTicker">
+      <div class="marquee-track"><span></span><span></span></div>
+    </div>
+    <div id="statsTicker">
+      <div class="marquee-track"><span></span><span></span></div>
+    </div>
+    <canvas id="vizCanvas" style="display:none;"></canvas>
+    <span id="badgeLeft"></span>
+    <span id="badgeCenter"></span>
+    <span id="badgeRight"></span>
+    <p id="danDetails"></p>
+    <p id="danBands"></p>
+    <div id="danDensity"></div>
+    <div id="progressTrack">
+      <div id="progressBar"></div>
+    </div>
+    <span id="progressTime"></span>
+    <span id="chartBtn"></span>
+    <span id="mapArtist"></span>
+    <div id="mapTitleWrap">
+      <div id="mapTitleTrack">
+        <span id="mapTitle"></span>
+        <span id="mapTitleGhost" aria-hidden="true"></span>
+      </div>
+    </div>
+    <span class="chart-family" id="chartFamily" style="display:none;"></span>
+    <span class="scoring-mode-badge" id="scoringModeBadge" data-mode="reform" style="display:none;"></span>
+    <span class="mod-badge" id="modBadge" style="display:none;"></span>
+    <span class="dp-tooltip" id="dpTooltip" style="display:none;"></span>
+    <img class="c2-greek-bg" id="danGreekBg" src="" alt="" aria-hidden="true" style="display:none;">
+    <img id="danImage" class="signicial-icon" style="display:none;" src="" alt="" />
+    <span id="mapOd" style="display:none;"></span>
+    <div id="intensityBar" style="display:none;">
+      <div id="intensityFill"></div>
+      <div id="intensityThumb"></div>
+    </div>
+    <span id="danName" style="display:none;">—</span>
+    <span id="danSub" style="display:none;">—</span>
+    <span id="danDpValue" style="display:none;">--</span>
+  </div>
+
+  <!-- UI-14 COURSE -->
+  <main id="overlay">
+    <div class="cx-hud proposal-hud" id="hud-14" data-view="normal">
+      <div class="cx-bg" aria-hidden="true">
+        <div class="cx-art" id="cx-art"><div id="danBg"></div></div>
+        <div class="cx-scrim" id="cx-scrim"></div>
+        <div class="cx-tint"></div>
+        <div class="cx-light" id="cx-light"></div>
+      </div>
+
+      <!-- Normal calculator -->
+      <section class="cx-layer cx-nm" id="cx-nm">
+        <div class="cx-embwrap" id="nm-wrap" aria-hidden="true">
+          <div class="cx-glow"></div><div class="cx-ring"></div><div class="cx-ring"></div><canvas class="cx-dial" id="nm-dial"></canvas>
+          <div class="cx-emb" id="nm-emb"></div><canvas class="nm-flow" id="nm-flow"></canvas>
+        </div>
+        <div class="nm-id">
+          <div class="cx-k" id="nm-kick">DanOverlay · Course</div>
+          <div class="nm-dan cx-grad" id="nm-dan" data-len="m">DANOVERLAY</div>
+          <div class="nm-sub"><b id="nm-sub">READY</b><span class="nm-dp">DP <span data-bind="dp-int">--</span><span data-bind="dp-dec">.--</span></span></div>
+        </div>
+        <div class="nm-map">
+          <div class="nm-title" data-bind="map-title">Waiting for beatmap...</div>
+          <div class="nm-meta"><span class="nm-artist" data-bind="map-artist"></span><span class="nm-dot" id="nm-dot" hidden>·</span><span class="nm-diff" id="nm-diff"><span class="nm-run" id="nm-run"></span></span><span id="nm-diff-src" data-bind="map-diff" hidden></span></div>
+        </div>
+        <div class="nm-stats">
+          <div><span class="cx-k" data-bind="msd-lbl">MSD</span><b id="danMetrics" data-bind="msd">--.--</b></div>
+          <div id="danSecondaryMetric" style="display:none"><span class="cx-k">QSR</span><b id="danSecondaryVal">--.--</b></div>
+          <div><span class="cx-k">SR</span><b data-bind="sr">--.-★</b></div>
+          <div><span class="cx-k">BPM</span><b data-bind="bpm">--</b></div>
+          <div><span class="cx-k">LEN</span><b data-bind="len">--:--</b></div>
+        </div>
+        <canvas class="nm-graph" id="nm-graph" aria-hidden="true"></canvas>
+      </section>
+
+      <!-- Marathon (Dan ~ REFORM ~ course): live accuracy per stage -->
+      <section class="cx-layer cx-cs" id="cx-cs" aria-hidden="true">
+        <div class="cs-a">
+          <span class="cs-title cx-grad" id="cs-name">ALPHA DAN</span>
+          <span class="cs-sub" id="cs-sub"></span>
+          <span class="cs-tag" id="cs-tag"></span>
+          <span class="cs-time" id="cs-time"></span>
+        </div>
+        <div class="cs-b" id="cs-main">
+          <div class="cx-embwrap" id="pf-wrap">
+            <div class="cx-glow"></div><div class="cx-ring"></div><div class="cx-ring"></div>
+            <div class="cx-emb" id="pf-emb"></div>
+          </div>
+          <div class="cs-mid">
+            <div class="cs-acc" id="cs-acc">0.00<small>%</small></div>
+            <div class="cs-perf" id="cs-perf">—</div>
+          </div>
+          <div class="cs-right">
+            <div class="cs-verdict none" id="cs-verdict">—</div>
+            <div class="cx-k" id="cs-vsub">READY</div>
+          </div>
+        </div>
+        <div class="cs-graph"><canvas id="cs-graph"></canvas></div>
+        <div class="cs-stages" id="cs-stages"></div>
+      </section>
+
+      <!-- Course results splash (once, at the end of a marathon) -->
+      <div class="cx-fin" id="cx-fin" aria-hidden="true">
+        <div class="fin-l">
+          <div class="cx-embwrap" id="fin-wrap">
+            <div class="cx-glow"></div><div class="cx-ring"></div><div class="cx-ring"></div>
+            <div class="cx-emb" id="fin-emb"></div>
+          </div>
+          <div>
+            <div class="cx-k" id="fin-k">COURSE CLEARED</div>
+            <div class="fin-acc" id="fin-acc">0.00<small>%</small></div>
+            <div class="fin-v"><b class="cx-grad" id="fin-v">CLEAR</b><span id="fin-p"></span><span id="fin-z"></span></div>
+          </div>
+        </div>
+        <div class="fin-r" id="fin-rows"></div>
+      </div>
+    </div>
+  </main>
+  <script src="../bridge.js"></script>
+  <script src="../beat/pulse-plan.js"></script>
+  <script src="../beat/beat-grid.js"></script>
+  <script src="../beat/drops.js"></script>
+  <script src="../beat/drop-act.js"></script>
+  <script src="../result/dan-levels.js"></script>
+  <script src="../result/result-splash.js"></script>
+  <script src="../calc/calc.js"></script>
+  <script src="skin.js"></script>
+</body>
+
+</html>
