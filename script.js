@@ -4,10 +4,10 @@
 
   // The release: version, files and sizes live here and nowhere else
   const REL = {
-    version: '4.0.3',
-    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0.3/',
-    win: { file: 'DanOverlay.4.0.3.exe', size: '45 MB', needs: 'Windows 10 and 11, one .exe' },
-    linux: { file: 'DanOverlay-4.0.3-linux-x64.tar.gz', size: '192 MB', needs: 'x64, glibc 2.38 or newer' },
+    version: '4.0.4',
+    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0.4/',
+    win: { file: 'DanOverlay.4.0.4.exe', size: '45 MB', needs: 'Windows 10 and 11, one .exe' },
+    linux: { file: 'DanOverlay-4.0.4-linux-x64.tar.gz', size: '192 MB', needs: 'x64, glibc 2.38 or newer' },
   };
 
   const $ = (s, r = document) => r.querySelector(s);
