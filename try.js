@@ -291,11 +291,13 @@
     for (const x of notes) if (x.t >= 0) bars[Math.min(n - 1, Math.floor(x.t / w))] += 1000 / w;
     peak = Math.max(1, ...bars); paint(0);
   }
+  // The higher, the hotter: blue, wine and the accent
+  const heat = (c, H, o = 1) => { const g = c.createLinearGradient(0, H, 0, 0); g.addColorStop(0, rgba(colour.b, o)); g.addColorStop(.5, rgba(colour.w, o)); g.addColorStop(.92, rgba(colour.a, o)); return g; };
   function paint(k) {
     const cv = $('#dens'), D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
     if (cv.width !== Math.round(W * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
     const c = cv.getContext('2d'), w = W / Math.max(1, bars.length); c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
-    bars.forEach((v, i) => { const h = Math.max(2, v / peak * (H - 4)); c.fillStyle = (i + .5) / bars.length < k ? colour.a : '#ffffff40'; c.fillRect(i * w, H - h, Math.max(1, w - 1.5), h); });
+    const lit = heat(c, H); bars.forEach((v, i) => { const h = Math.max(2, v / peak * (H - 4)); c.fillStyle = (i + .5) / bars.length < k ? lit : '#ffffff40'; c.fillRect(i * w, H - h, Math.max(1, w - 1.5), h); });
     if (bars.length) { c.fillStyle = '#fff'; c.fillRect(Math.round(k * W) - 1, 0, 2, H); }
   }
   for (const id of ['#pp', '#big', '#field']) $(id).addEventListener('click', () => play.toggle());
@@ -311,10 +313,10 @@
   /* ---------- The reading ---------- */
   function tint(t) {
     const p = pal(t), s = document.body.style;
-    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
+    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--wine', p.w); s.setProperty('--cy', p.c); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
     document.documentElement.style.backgroundColor = p.base; $('meta[name="theme-color"]').content = p.base;
     if (colour !== p) { colour = p; document.dispatchEvent(new CustomEvent('tint', { detail: p })); }
-    play.colour = p; vis.colour = p.a; strain();
+    play.colour = p; vis.colour = p; strain();
   }
   function blank(n, tier) {
     $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--tc'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
@@ -381,9 +383,9 @@
     const a = x[0], z = x.at(-1), X = q => (q - a) / (z - a || 1) * W, Y = q => H - 3 - q * (H - 12), hx = Math.max(0, Math.min(W, X(t)));
     const line = () => { c.beginPath(); v.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(x[i]), Y(q))); }, area = () => { line(); c.lineTo(X(z), H); c.lineTo(X(a), H); c.closePath(); };
     c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
-    area(); c.fillStyle = rgba(colour.a, .13); c.fill();
-    c.save(); c.beginPath(); c.rect(0, 0, hx, H); c.clip(); area(); c.fillStyle = rgba(colour.a, .4); c.fill(); c.restore();
-    line(); c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = colour.a; c.stroke();
+    area(); c.fillStyle = heat(c, H, .16); c.fill();
+    c.save(); c.beginPath(); c.rect(0, 0, hx, H); c.clip(); area(); c.fillStyle = heat(c, H, .5); c.fill(); c.restore();
+    line(); c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = heat(c, H); c.stroke();
     if (t <= a || t >= z) return;
     let i = 1; while (i < x.length - 1 && x[i] < t) i++;
     const f = (t - x[i - 1]) / (x[i] - x[i - 1] || 1), y = Y(v[i - 1] + (v[i] - v[i - 1]) * Math.max(0, Math.min(1, f)));

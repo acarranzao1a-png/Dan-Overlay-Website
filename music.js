@@ -20,8 +20,10 @@
   const node = (t, s) => { const n = document.createElement(t); n.textContent = s; return n; };
   function show(ms, ...lines) { say.replaceChildren(...lines); say.classList.add('on'); clearTimeout(hiding); hiding = setTimeout(() => say.classList.remove('on'), ms); }
   const title = () => [node('b', SONGS[i].name), node('span', SONGS[i].by)];
+  const label = document.getElementById('snd-t');
   function dress() {
-    btn.setAttribute('aria-pressed', want); btn.classList.toggle('live', live && want);
+    btn.setAttribute('aria-pressed', want); btn.classList.toggle('live', live && want); btn.classList.toggle('wait', want && !live);
+    label.textContent = !want ? 'Music off' : live ? 'Music on' : 'Play music'; btn.setAttribute('aria-label', !want ? 'Music is off. Turn it on' : live ? 'Music is on. Turn it off' : 'Play music');
     btn.title = want ? live ? 'Turn the music off (M)' : 'Music: it starts with your first click' : 'Turn the music on (M)';
     if (!live) bars.forEach(b => { b.style.transform = ''; });
   }
@@ -41,7 +43,7 @@
       el[k].src = url(i);
       // The second one has to be touched by the same click, or a phone will not let it sound later
       el[1 - k].src = HUSH; el[1 - k].play().then(() => el[1 - k].src.startsWith('data:') && el[1 - k].pause()).catch(() => { });
-      const s = document.createElement('script'); s.src = 'music/pulse.js?v=2'; document.head.append(s);
+      const s = document.createElement('script'); s.src = 'music/pulse.js?v=3'; document.head.append(s);
     }
     const a = el[k]; a.volume = 0; live = true;
     a.play().then(() => { clocks[k].src = ''; clocks[k].from = 0; then = performance.now(); clearInterval(timer); timer = setInterval(tick, 50); dress(); announce(); }).catch(() => { live = false; dress(); });
@@ -64,7 +66,7 @@
   /* ---------- What the song is doing now ----------
      Everything that moves with it reads the same chart (music/pulse.js) with the same clock. A player tells the time in small jumps, so the clock runs
      on its own and is only nudged towards it; and what is drawn now is seen a little later, so it looks that much ahead */
-  const AHEAD = .018, clocks = [{}, {}], levels = {}, now_ = [0, 0, 0, 0], echo = new Float32Array(96);
+  const AHEAD = .018, clocks = [{}, {}], levels = {}, now_ = [0, 0, 0, 0], echo = new Float32Array(96), wide = new Uint8Array(12 * 32), sum = new Float32Array(12 * 32);
   function clock(q) {
     const a = el[q], c = clocks[q], t = performance.now() / 1000, real = a.currentTime; let v = c.v + t - c.t;
     if (c.src !== a.src || a.paused || !(Math.abs(real - v) < .07)) { if (c.src !== a.src) c.run = (c.run || 0) + 1; c.src = a.src; v = real; } else v += (real - v) * .05;
@@ -76,22 +78,33 @@
     if (n !== i && t > S.out - 14) { const on = ready === n && !el[1 - k].paused; const at = on ? clock(1 - k) : Math.min(-.01, t - S.out); out.push({ ...D[SONGS[n].f], run: (on ? clocks[1 - k].run : (clocks[1 - k].run || 0) + 1), q: 1 - k, t: at + AHEAD, w: on ? master * Math.sin(x * Math.PI / 2) : 0, from: half, to: 1e9 }); clocks[1 - k].from = half; }
     return out;
   }
+  // The bands as a slow tide: each moment is the mean of what is around it, before and after, so it rises on time and without a jump
+  function tide(P) {
+    const M = P.length / 12, R = 4; let a = Float32Array.from(P), b = new Float32Array(P.length);
+    for (let pass = 3; pass--; [a, b] = [b, a]) for (let c = 0; c < 12; c++) { let s = 0, n = 0; for (let q = 0; q < Math.min(R, M); q++) { s += a[q * 12 + c]; n++; } for (let q = 0; q < M; q++) { if (q + R < M) { s += a[(q + R) * 12 + c]; n++; } if (q - R > 0) { s -= a[(q - R - 1) * 12 + c]; n--; } b[q * 12 + c] = s / n; } }
+    return a;
+  }
+  const soft = d => d < -.09 ? 0 : d < 0 ? .5 + .5 * Math.cos(Math.PI * d / .09) : Math.exp(-d / .24);
   const swell = d => d < -.035 ? 0 : d < 0 ? 1 + d / .035 : Math.exp(-d / .19); // up just before the beat, whole on it, then gone
   function hear() {
-    if (!live) return null; now_.fill(0); echo.fill(0); const vs = voices();
+    if (!live) return null; now_.fill(0); echo.fill(0); sum.fill(0); const vs = voices();
     for (const v of vs) {
       if (v.w < .004) continue; const L = levels[v.lv] ||= Uint8Array.from(atob(v.lv), c => c.charCodeAt(0)), N = L.length / 2 - 2;
       for (let s = 0; s < 32; s++) { const at = v.t * 10 - s * .5; if (at < 0 || at > N) continue; const q = Math.floor(at), r = at - q; echo[s * 3] += v.w * (L[q * 2] * (1 - r) + L[q * 2 + 2] * r) / 255; echo[s * 3 + 2] += v.w * (L[q * 2 + 1] * (1 - r) + L[q * 2 + 3] * r) / 255; }
+      // its twelve bands, now and in each twentieth of a second before
+      if (v.sp) { const P = levels[v.sp] ||= tide(Uint8Array.from(atob(v.sp), c => c.charCodeAt(0))), M = P.length / 12 - 2, at = v.t * 20, f = Math.floor(at), r = at - f; for (let s = 0; s < 32; s++) { const q = f - s; if (q < 0 || q > M) continue; for (let c = 0; c < 12; c++) sum[s * 12 + c] += v.w * (P[q * 12 + c] * (1 - r) + P[q * 12 + 12 + c] * r); } }
       let lo = 0, hi = v.ev.length; while (lo < hi) { const c = lo + hi >> 1; if (v.ev[c][0] / 1000 < v.t - 2.3) lo = c + 1; else hi = c; }
       for (; lo < v.ev.length; lo++) {
-        const [ms, bass, high] = v.ev[lo], d = v.t - ms / 1000; if (d < -.04) break;
-        if (bass > 1) for (let s = 0; s < 32; s++) { const e = swell(d - s * .05) * v.w * (bass / 9) ** 1.3; if (e > echo[s * 3 + 1]) echo[s * 3 + 1] = e; }
+        const [ms, bass, high] = v.ev[lo], d = v.t - ms / 1000; if (d < -.17) break;
+        if (bass > 1) for (let s = 0; s < 32; s++) { const e = soft(d - s * .05) * v.w * (bass / 9) ** 1.3; if (e > echo[s * 3 + 1]) echo[s * 3 + 1] = e; }
+        if (bass > 1) now_[1] = Math.max(now_[1], swell(d) * v.w * (bass / 9) ** 1.3);
         if (d >= 0) now_[3] = Math.max(now_[3], v.w * high / 9 * Math.exp(-d / .12));
       }
     }
-    now_[0] = echo[0]; now_[1] = echo[1]; now_[2] = echo[2];
+    for (let q = 0; q < 384; q++) wide[q] = Math.min(255, sum[q]);
+    now_[0] = echo[0]; now_[2] = echo[2];
     if (!calm && want) [now_[0] * .8, now_[1], now_[2] * .9, now_[3]].forEach((v, q) => { bars[q].style.transform = `scaleY(${(.22 + .78 * Math.min(1, v)).toFixed(2)})`; });
-    return { now: now_, echo, voices: vs };
+    return { now: now_, echo, wide, voices: vs };
   }
 
   btn.hidden = false; dress();

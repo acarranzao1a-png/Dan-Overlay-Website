@@ -11,7 +11,7 @@
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), tone = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 
   const trip = $('#hero'), film = $('#film'), end = $('#download'), fin = $('#fin'), line = $('.song'), BT = $$('.bt', film), NAME = BT.map(b => b.dataset.n), N = BT.length;
-  const cv = $('#bg'), G = window.DAN.world(cv); if (!G) root.classList.add('flat');
+  const cv = $('#bg'); let G = window.DAN.world(cv); if (!G) root.classList.add('flat');
   const at = n => NAME.indexOf(n), LOOK = .0112, GATE = 8.4; // units of road per ms of song, and between one stop and the next
 
   /* ---------- What each stop looks like ----------
@@ -32,7 +32,7 @@
   let W = 1, H = 1, HL = 1, phone = false, step = 1, y0 = 0, y1 = 0, lane = 100, scale = 1;
   let P = 0, p = 0, b = 0, zone = '', raf = 0, last = 0, alive = performance.now(), go = 1, first = true, now = 0;
   const INK = [.965, .937, .91], NIGHT = [.012, .02, .045], STEEL = [.52, .6, .72];
-  let A = rgb('#ff6a3d'), B = rgb('#1f8fe6'), NN = rgb('#050a18'), At = A, Bt = B, Nt = NN;
+  let A = rgb('#ff6a3d'), B = rgb('#1f8fe6'), NN = rgb('#050a18'), WN = rgb('#d3164f'), CY = rgb('#12acd8'), At = A, Bt = B, Nt = NN, Wt = WN, Ct = CY;
 
   /* ---------- Things that take their time, and can turn back half way ---------- */
   const X = { flat: 0, old: 0, broke: 0, wall: 0, boom: 0, fin: 0, sign: 1 }, run = {};
@@ -66,7 +66,7 @@
   const paceOf = () => clamp(cam.flow ? cam.flow.x : .3, .26, .5) * LOOK * 1000; // units of road per second of song
   function listen(dt) {
     const h = heard = calm ? null : window.DAN.music?.hear() || null; if (!h && !ear.much) { deck.v = []; return; }
-    if (h) { ear.now.set(h.now); ear.echo.set(h.echo); } else for (const a of [ear.now, ear.echo]) for (let q = 0; q < a.length; q++) a[q] *= Math.exp(-dt / 260);
+    if (h) { ear.now.set(h.now); ear.echo.set(h.echo); G?.hear(h.wide); } else for (const a of [ear.now, ear.echo]) for (let q = 0; q < a.length; q++) a[q] *= Math.exp(-dt / 260);
     if (ear.now[3] > .4 && !hot) { hot = true; ear.count++; } else if (ear.now[3] < .22) hot = false;
     ear.much = h ? Math.min(1, ear.much + dt / 900) : Math.max(0, ear.much - dt / 1700); deck.v = h ? h.voices : [];
     for (const v of deck.v) for (const [from, move, act] of [[deck.seen, 0, beat], [deck.hit, deck.slip / paceOf(), tap]]) {
@@ -178,11 +178,11 @@
   const ROWS = 14;
   function road(o, far, view) {
     const { lie, stand, as, ink, words } = G; if (o < .01) return; as(0, 0);
-    const near = view.q[0] > .01 ? -2.7 : -3, dep = i => near + (far - near) * (i / ROWS) ** 1.7, gone = d => Math.max(0, 1 - (Math.max(0, d) / far) ** 1.4), strip = (x0, x1, y, c, a) => { for (let i = ROWS; i--;) { const q = dep(i), r = dep(i + 1); lie(x0, x1, q, r, y, ink(c, a * o * gone(q)), ink(c, a * o * gone(r))); } };
+    const near = view.q[0] > .01 ? -2.7 : -3, dep = i => near + (far - near) * (i / ROWS) ** 1.7, gone = d => Math.max(0, 1 - (Math.max(0, d) / far) ** 1.4), strip = (x0, x1, y, c, a, far_ = c) => { for (let i = ROWS; i--;) { const q = dep(i), r = dep(i + 1), at = d => ink(far_ === c ? c : tone(c, far_, clamp(d / 11)), a * o * gone(d)); lie(x0, x1, q, r, y, at(q), at(r)); } };
     strip(-2.02, 2.02, 0, NIGHT, .86);
-    for (let l = 0; l < 4; l++) if (lit[l] > .02) lie(l - 2, l - 1, 0, 7, .002, ink(l % 3 ? tone(A, INK, .45) : A, .42 * lit[l] * o), ink(A, 0));
+    for (let l = 0; l < 4; l++) if (lit[l] > .02) lie(l - 2, l - 1, 0, 7, .002, ink(l % 3 ? tone(A, INK, .45) : A, .42 * lit[l] * o), ink(WN, 0));
     for (const x of [-1, 0, 1]) strip(x - .008, x + .008, .003, INK, .2);
-    for (const x of [-2.02, 2.02]) { strip(x - .07, x + .07, .003, A, .13); strip(x - .017, x + .017, .004, A, .95); }
+    for (const x of [-2.02, 2.02]) { strip(x - .07, x + .07, .003, A, .15, WN); strip(x - .017, x + .017, .004, A, .95, WN); }
     const pace = paceOf(), V = deck.song && deck.v[0], [bo, bl] = V ? [V.first, 60000 / V.bpm] : bar, at_ = V ? V.t * 1000 : song, U = V ? pace / 1000 : LOOK, T4 = bl * 4; for (let k = Math.ceil((at_ - bo) / T4), i = 0; i < 12; i++, k++) { const d = (bo + k * T4 - at_) * U - deck.slip; if (d > far) break; if (d > near) lie(-2, 2, d - .012, d + .012, .003, ink(INK, .15 * o * gone(d) * deck.show)); }
     // keys
     for (let l = 0; l < 4; l++) {
@@ -221,12 +221,13 @@
   const flatly = r => { const l = laneFlat(r); return { p: [r.x + r.w / 2, r.y + r.h * .82, l, r.h * .085], q: [0, 0, 0, 0], glow: [r.x + r.w / 2, r.y + r.h * .5, .8, 0] }; };
   let sway = 0, swayT = 0, bend = 0, seen = 0, late = 0, lean = 0, idle = 0;
   function view(r, v, o) {
-    const e = { ...r, ...v, z: Z, t: now / 1000, stars: Math.min(1, .3 + .7 * o.dim), ear, a: A, b: B, n: NN, land: o.land, cell: o.cell, dim: o.dim, mouse: o.mouse || [0, 0, 0], waves: o.waves || QUIET };
+    const e = { ...r, ...v, z: Z, t: calm ? 3 : now / 1000, stars: Math.min(1, .3 + .7 * o.dim), ear, a: A, b: B, n: NN, w3: WN, c3: CY, body: zone === 'mid' ? .42 : 1, land: o.land, cell: o.cell, dim: o.dim, mouse: o.mouse || [0, 0, 0], waves: o.waves || QUIET };
     G.begin(); road(o.road, o.far, { q: v.q, signs: o.signs, names: o.names, small: o.small }); if (o.more) o.more(); G.paint(e);
   }
   const QUIET = new Float32Array(16), FAR = 20;
+  let fresh = false;
   function draw() {
-    if (!G) return;
+    if (!G) return; if (!fresh) sizeNow();
     const c = {}; for (const k in cam) c[k] = cam[k].x;
     const back = persp(c), r = { x: rect.x.x, y: rect.y.x, w: rect.w.x, h: rect.h.x }, whole = r.w > W - 1 && r.h > H - 1 && Math.abs(r.x) < 1, inn = zone === 'trip' && r.y < H && b >= at('covered') - 1 && b <= at('linux'), cell = phone ? 12 : W > 2200 ? 19 : 15;
     const m = soft(X.flat), alone = zone !== 'trip' || !inn || whole;
@@ -282,7 +283,7 @@
     if (zone === 'mid' && P === p && last && t - last < 30 && !first) { raf = requestAnimationFrame(frame); return; }
     const gap = t - (last || t), dt = Math.min(50, gap || 16); last = t; now = t; let live = false;
     // A machine that cannot keep up gets fewer pixels, not fewer frames
-    if (gap && gap < 200 && zone !== 'mid') { late = late * .96 + (gap > 24 ? 1 : 0) * .04; if (++seen > 70 && late > .42 && scale > .55) { scale = scale > .8 ? .75 : .55; seen = 0; late = 0; size(); } }
+    if (!dozing && gap && gap < 48 && zone !== 'mid') { late = late * .96 + (gap > 24 ? 1 : 0) * .04; if (++seen > 70 && late > .42 && scale > .55) { scale = scale > .8 ? .75 : .55; seen = 0; late = 0; size(); } }
     if (Math.abs(P - p) > 1.6) p = P - Math.sign(P - p) * .7; const p0 = p; p = calm ? Math.round(P) : Math.abs(P - p) < .0006 ? P : p + (P - p) * (1 - Math.exp(-dt / 62)); if (p !== P) live = true;
     turn(); const n = zone === 'trip' ? NAME[b] : zone, tgt = { ...BASE, ...CAM[n] };
     if (phone) { tgt.lw *= n === 'end' ? .78 : n === 'plays' ? .86 : 1; if (n === 'dan') { tgt.hy = .56; tgt.jy = .81; } if (n === 'isor') { tgt.hy = .63; tgt.jy = .9; } } else if (n === 'dan' && W <= 1080) { tgt.cx = .32; tgt.hy = .36; }
@@ -302,16 +303,20 @@
     }
     idle = b || p > .02 || zone !== 'trip' ? 0 : idle + dt; { const u = (idle - 2600) % 4400 / 1500; lean = calm || idle < 2600 || u > 1 ? 0 : 1.7 * Math.sin(Math.PI * u) ** 2; }
     draw(); places(); pulse(dt); first = false; if (was.top !== scrollY) { was.top = scrollY; line.style.transform = `scaleX(${(scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4)})`; } live ||= sparks.length > 0 || lit.some(v => v) || kick > 0 || rush !== 0;
-    dozing = !calm && (heard ? t - alive > 15000 : !(go > 0 || live)); if (!calm || live) raf = requestAnimationFrame(frame); else last = 0; if (dozing || !raf) root.classList.add('still');
+    dozing = !calm && (heard ? t - alive > 15000 : !(go > 0 || live)); if (!calm || live) raf = requestAnimationFrame(frame); else last = 0; if ((dozing || !raf) && !root.classList.contains('still')) root.classList.add('still');
   }
   const wake = () => { if (dozing) { dozing = false; root.classList.remove('still'); } if (raf) return; raf = requestAnimationFrame(frame); root.classList.remove('still'); }, touch = () => { alive = performance.now(); wake(); };
 
   /* ---------- From one stop to the next ---------- */
-  const dress = () => BT.forEach((n, i) => { n.classList.toggle('on', i === b && zone === 'trip'); n.classList.toggle('gone', i < b); n.inert = i !== b; });
+  // Someone going down in a hurry is not shown the words of every stop on the way, only those of the one where they slow down: those words are
+  // huge, and drawing eleven screens of them at once is what made the page choke
+  let passing = false;
+  const dress = () => BT.forEach((n, i) => { n.classList.toggle('on', i === b && zone === 'trip' && !passing); n.classList.toggle('gone', i < b); n.inert = i !== b; });
   function turn() {
     const y = scrollY, r = end.getBoundingClientRect(), z = y > y1 + H * .86 ? r.top < H * .6 && r.bottom > H * .4 ? 'end' : 'mid' : 'trip', on = fin.classList.contains('on'), here = r.top < H * (on ? .45 : .12); if (here !== on) finish(here);
     if (z !== zone) { const was_ = zone; zone = z; dress(); root.classList.toggle('in-trip', z === 'trip'); root.classList.toggle('at-end', z === 'end'); to('sign', +(z === 'trip'), 200); arrive(was_ && !first); }
-    if (zone !== 'trip') return;
+    if (zone !== 'trip') { passing = false; return; }
+    const lag = Math.abs(P - p), hurry = !calm && !first && (passing ? lag > .1 : lag > .34); if (hurry !== passing) { passing = hurry; dress(); }
     let i = b; while (i < N - 1 && p > i + .51) i++; while (i > 0 && p < i - .51) i--;
     if (i === b && !first) return; const d = i - b, one = Math.abs(d) === 1 && !first && !calm; b = i; dress(); arrive(one, d); ticks(); document.dispatchEvent(new CustomEvent('beat', { detail: NAME[b] }));
   }
@@ -338,14 +343,16 @@
   const cue = $('#cue'), word = $('span', cue), tk = $$('#tks a'); let timer = 0;
   const ticks = () => tk.forEach((a, i) => { a.classList.toggle('f', i <= b); if (i === b) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
   function cueing() { cue.classList.remove('on'); clearTimeout(timer); if (zone !== 'trip') return; const s = BT[b].dataset.next; if (s) timer = setTimeout(() => { word.textContent = fine ? s : s.replace('Scroll', 'Swipe'); cue.classList.add('on'); cue.classList.toggle('first', !b); }, first ? 700 : b ? 2300 : 500); }
-  const stop = i => scrollTo({ top: y0 + i * step, behavior: calm ? 'auto' : 'smooth' });
+  const stop = i => scrollTo({ top: y0 + i * step, behavior: calm || Math.abs(i - b) > 2 ? 'instant' : 'smooth' });
   cue.addEventListener('click', e => { e.preventDefault(); if (b < N - 1) stop(b + 1); else end.scrollIntoView(); });
   tk.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); stop(i); }));
   const byName = h => { const i = at(h.slice(1)); if (i >= 0) { stop(i); return true; } };
   $$('a[href^="#"]').forEach(a => { if (!a.closest('#tks, #cue')) a.addEventListener('click', e => { if (byName(a.hash)) e.preventDefault(); }); });
 
   /* ---------- Size, input, start ---------- */
-  function size() { if (G) G.size(W, HL, scale * Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.25, Math.sqrt(G.pixels / (W * HL)))); }
+  // Changing the size of a canvas empties it, so it is done just before it is painted again and never in between
+  function size() { fresh = false; }
+  function sizeNow() { fresh = true; G.size(W, HL, scale * Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.25, Math.sqrt(G.pixels / (W * HL)))); }
   function lay() {
     const w = root.clientWidth, h = film.offsetHeight, l = cv.offsetHeight || h; W = w; H = h; HL = Math.max(h, l); phone = W <= 1080 && H > W; lane = phone ? W * .16 : Math.min(W * .062, H * .112);
     y0 = trip.offsetTop; step = (trip.offsetHeight - 2 * H) / (N - 1); y1 = y0 + (N - 1) * step; for (const k in heads) delete heads[k]; was = {}; size(); first = true; fit(); read(); wake();
@@ -358,8 +365,10 @@
   for (const e of ['pointerdown', 'keydown', 'touchmove']) addEventListener(e, touch, { passive: true });
   addEventListener('pointerdown', e => { if (e.target.closest('a, button, input, .ov, .sk, table, details')) return; const v = cam.jy && persp(Object.fromEntries(Object.entries(cam).map(([k, s]) => [k, s.x]))); if (!v) return; const d = (v.p[1] - e.clientY) / Math.max(4, v.p[3] - .26 * (v.p[1] - e.clientY)); if (d > -2 && d < 20) wave((e.clientX - v.p[0]) * (1 + .26 * d) / v.p[2], d, 1.1); }, { passive: true });
   document.addEventListener('visibilitychange', () => { last = 0; wake(); });
-  document.addEventListener('tint', e => { At = rgb(e.detail.a); Bt = rgb(e.detail.b); Nt = rgb(e.detail.base); let n = 0; const f = () => { const k = calm ? 1 : .16; A = tone(A, At, k); B = tone(B, Bt, k); NN = tone(NN, Nt, k); wake(); if (++n < 30 && !calm) requestAnimationFrame(f); }; f(); });
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.add('flat'); });
+  document.addEventListener('tint', e => { At = rgb(e.detail.a); Bt = rgb(e.detail.b); Nt = rgb(e.detail.base); Wt = rgb(e.detail.w); Ct = rgb(e.detail.c); let n = 0; const f = () => { const k = calm ? 1 : .16; A = tone(A, At, k); B = tone(B, Bt, k); NN = tone(NN, Nt, k); WN = tone(WN, Wt, k); CY = tone(CY, Ct, k); wake(); if (++n < 30 && !calm) requestAnimationFrame(f); }; f(); });
+  // If the driver takes the canvas away, the page goes on without it and builds it again as soon as it is given back
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; root.classList.add('flat'); });
+  cv.addEventListener('webglcontextrestored', () => { G = window.DAN.world(cv); if (!G) return; root.classList.remove('flat'); letters(); first = true; size(); wake(); });
 
   window.DAN.road = {
     load(list, b_) { notes = list; len = list.length || 1; bar = b_ || bar; seek(); wake(); }, rate(r) { rate = r; touch(); },
@@ -371,10 +380,34 @@
   window.DAN.state = () => ({ b: NAME[b], zone, p, P, X, scale, go, song, kick, deck: { song: deck.song, show: deck.show, slip: deck.slip, t: deck.v[0]?.t }, raf: !!raf, plates: G ? G.plates : 0 });
 
   const LIST = ['D', 'F', 'J', 'K', 'DanOverlay', ...Object.values(SIGN), ...DISTROS];
-  const fonts = Promise.race([Promise.all(['800 expanded 80px Archivo', '700 20px Archivo'].map(f => document.fonts.load(f).catch(() => { }))), new Promise(r => setTimeout(r, 1800))]);
+  const sheet = new Promise(r => { const f = $('#ff'); !f || f.dataset.ok ? r() : addEventListener('ff', r, { once: true }); });
+  const fonts = Promise.race([sheet.then(() => Promise.all(['800 expanded 80px Archivo', '700 20px Archivo'].map(f => document.fonts.load(f).catch(() => { })))), new Promise(r => setTimeout(r, 1800))]);
   const letters = () => { if (G) { G.write(LIST, s => `800 expanded ${s}px Archivo, "Archivo wide fb", sans-serif`); wake(); } };
   sized = [root.clientWidth, film.offsetHeight, cv.offsetHeight].join(); lay(); dress(); ticks(); letters();
-  fonts.then(() => { letters(); lay(); root.classList.add('ready'); if (location.hash) byName(location.hash); });
+  /* ---------- Getting ready ----------
+     The first time a graphics card meets a shadow, a mask or a sheet of glass it has to build the program that draws it, and everything waits meanwhile: up
+     to a quarter of a second each. Met one after another on the way down, that is a page that freezes. So each part is shown to it here first, at one
+     hundredth of its strength, in front of the visitor and without being seen. A browser keeps those programs: the next visit is ready at once */
+  const beat_ = () => new Promise(r => requestAnimationFrame(() => r())), boot = $('#boot'), bar_ = $('#boot-n');
+  async function show_(el_, dy) { el_.style.setProperty('--wy', dy + 'px'); el_.classList.add('warm'); await beat_(); await beat_(); el_.classList.remove('warm'); el_.style.removeProperty('--wy'); }
+  function parts() {
+    const out = [...BT.slice(1).map(n => [n, 0]), [obs, 0], [gw, 0], [ovl, 0]];
+    for (const s of $$('main > :not(.trip), .foot')) { const t = s.getBoundingClientRect().top + scrollY, h = s.offsetHeight; for (let q = 0; q < h; q += H * .92) out.push([s, scrollY - t - q]); }
+    return out;
+  }
+  async function warm(list, until) { let i = 0; const n = list.length; while (i < n) { if (until && performance.now() > until) break; await show_(...list[i++]); if (until) bar_.style.setProperty('--n', Math.ceil(i / n * 5)); } return list.slice(i); }
+  const KEEP = 'ready-4', known = (() => { try { return localStorage.getItem(KEEP) === '1'; } catch { return false; } })();
+  (async () => {
+    let left = G && !document.hidden ? parts() : [];
+    // The first visit waits for it, at most two seconds, while the letters arrive. The next ones do it later, at the title
+    const first_ = left.length && !known && scrollY < H && !location.hash ? warm(left, performance.now() + 2000).then(l => { left = l; }) : null;
+    await fonts; letters(); lay(); await first_; try { localStorage.setItem(KEEP, '1'); } catch { /* private window */ }
+    late = 0; seen = 0; root.classList.add('ready'); boot.classList.add('off'); setTimeout(() => boot.remove(), 700); if (location.hash) byName(location.hash);
+    // What did not fit goes on while the visitor looks at the title; and then the skins, which come from further away
+    const calmly = async () => { while (left.length && scrollY < H * .3 && !document.hidden) { await show_(...left.shift()); await new Promise(r => setTimeout(r, 120)); } if (scrollY < H * .3) document.dispatchEvent(new Event('spare')); };
+    setTimeout(calmly, 700);
+  })();
+  window.DAN.warm = el_ => { const t = el_.getBoundingClientRect().top; return show_(el_, -t + H * .1); };
   // The pictures of the reading are opened while nobody is waiting for them
   addEventListener('load', () => { letters(); resized(); (window.requestIdleCallback || setTimeout)(() => $$('.bt-dan img').forEach(i => i.decode?.().catch(() => { }))); });
 })();

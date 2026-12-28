@@ -28,7 +28,7 @@
     if (worn.get(el) === tint) return;
     worn.set(el, tint);
     const p = pal(tint), s = el.style;
-    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
+    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--wine', p.w); s.setProperty('--cy', p.c); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
   };
   blocks.forEach(el => worn.set(el, 14));
   const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.add(e.target); wear(e.target); } else near.delete(e.target); }), { rootMargin: '-1px 0px' });
@@ -288,6 +288,7 @@
       view.run(seen); go(cur);
     });
     document.addEventListener('beat', e => { if (e.detail === 'window') quiet(get); if (e.detail === 'heavy') quiet(wake); });
+    document.addEventListener('spare', () => quiet(() => wake().then(() => setTimeout(() => { if (scrollY < innerHeight * .3) window.DAN.warm?.($('#gallery')); }, 900))));
     const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); wake(); } }, { rootMargin: '900px 0px' });
     near.observe($('#sk'));
     new IntersectionObserver(e => { seen = e[0].isIntersecting; view?.run(seen); }, { threshold: .15 }).observe($('#sk'));
@@ -655,7 +656,7 @@
     const sync = () => { if (wide.matches) go(Math.max(0, items.findIndex(d => d.open))); };
     wide.addEventListener('change', sync);
     go(0);
-    return { go: d => { const i = items.indexOf(d); d.closest('.fold').open = true; if (wide.matches && i >= 0) { go(i); box.scrollIntoView(); } else { d.open = true; d.scrollIntoView(); } } };
+    return { go: d => { const i = items.indexOf(d); d.closest('.fold').open = true; const n = wide.matches && i >= 0 ? box : d; if (n === box) go(i); else d.open = true; n.scrollIntoView(); return n; } };
   })();
 
   /* ---------- Links into something folded open it first ---------- */
@@ -663,17 +664,33 @@
     let n = null; try { n = h.length > 1 && $(h); } catch { /* not one of ours */ }
     const box = n && (n.matches('.fold') ? n : n.closest('.fold')); if (!box) return;
     box.open = true;
-    requestAnimationFrame(() => n.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }));
+    requestAnimationFrame(() => travel(n));
   };
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a) setTimeout(unfold, 0, a.hash); });
+  // Near, it scrolls. Far, it fades and is there: nobody asked to see the whole page go by
+  function travel(n) {
+    const y = n.getBoundingClientRect().top; if (calm.matches || Math.abs(y) < innerHeight * 2.2) return n.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+    root.classList.add('jump'); setTimeout(() => { n.scrollIntoView({ behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('jump'))); }, 150);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest?.('a[href^="#"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    let n = null; try { n = a.hash.length > 1 && $(a.hash); } catch { /* not one of ours */ } if (!n) return;
+    e.preventDefault(); if (a.hash !== location.hash) history.pushState(null, '', a.hash);
+    if (n.matches('.fold') || n.closest('.fold')) unfold(a.hash); else travel(n);
+  });
 
   /* ---------- The two downloads, the visitor's system first ---------- */
   for (const a of $$('[data-dl]')) { const f = REL[a.dataset.dl]; a.href = REL.base + f.file; $('small', a).textContent = `${f.needs}, ${f.size}`; }
   if (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) { const [w, l] = $$('#dl .dl-n'); l.after(w); w.style.setProperty('--s', -1); l.style.setProperty('--s', 1); }
 
-  const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); if (d) rel.go(d); };
+  const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); return d ? rel.go(d) : null; };
   addEventListener('hashchange', openHash);
-  openHash(); if (location.hash && !location.hash.startsWith('#cl-')) unfold(location.hash);
+  // Opened with a link to one of its places: the page still grows while it loads, so it is put there again until it settles, unless somebody moves first
+  function hold(n) {
+    let on = true, calmed = 0; for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => { on = false; }, { once: true, passive: true });
+    const again = () => { if (!on) return; const off = n.getBoundingClientRect().top - (parseFloat(getComputedStyle(n).scrollMarginTop) || 0); if (Math.abs(off) > 4) n.scrollIntoView({ behavior: 'instant' }); if (!root.classList.contains('ready') || ++calmed < 12) setTimeout(again, 120); };
+    again();
+  }
+  { let n = openHash(); if (!n && location.hash.length > 1) { try { n = $(location.hash); } catch { /* not one of ours */ } const box = n && (n.matches('.fold') ? n : n.closest('.fold')); if (box) box.open = true; else n = null; } if (n) hold(n); }
 
   reading.open();
 })();

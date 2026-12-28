@@ -18,7 +18,9 @@
   --a: #ff6a3d;
   --b: #1f8fe6;
   --base: #050a18;
-  --g: linear-gradient(90deg, #19bdf0, #6a4ff0 30%, #ff2468 58%, #ff6a3d 78%, #ffbe78);
+  --wine: #d3164f;
+  --cy: #12acd8;
+  --g: linear-gradient(90deg, #19bdf0, #1f6fd0 20%, #7a1466 42%, #d3164f 62%, #ff6a3d 82%, #ffb58a);
   --on: #150c08;
   --ink: #f6efe8;
 
@@ -47,6 +49,9 @@
   --up2: color-mix(in oklab, var(--ink) 9%, var(--base));
   --down: color-mix(in oklab, #000 17%, var(--base));
   --wash: color-mix(in oklab, var(--a) 14%, var(--base));
+  /* The three colours in their order. fire: behind dark letters. tri: lines, bars and marks */
+  --fire: linear-gradient(102deg, color-mix(in oklab, var(--wine) 58%, var(--a)), var(--a) 52%, color-mix(in oklab, var(--a) 72%, #ffd9b8));
+  --tri: linear-gradient(90deg, var(--cy), var(--b) 24%, color-mix(in oklab, var(--b) 34%, var(--wine)) 44%, var(--wine) 64%, var(--a));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -84,7 +89,7 @@ h3 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.15rem); line-height: 1.06; lette
 /* Five slanted ticks: the overlay's own sublevel meter, used everywhere something has progress or state */
 .tk {
   --n: 0; display: block; width: 92px; height: 12px; transform: skewX(-20deg);
-  background: linear-gradient(90deg, var(--a) calc(var(--n) * 20%), color-mix(in oklab, var(--ink) 20%, transparent) 0);
+  background: linear-gradient(90deg, #0000 calc(var(--n) * 20%), color-mix(in oklab, var(--ink) 20%, var(--base)) 0), var(--tri);
   -webkit-mask: linear-gradient(90deg, #000 calc(100% - 5px), #0000 0) 0 0 / 20% 100%;
   mask: linear-gradient(90deg, #000 calc(100% - 5px), #0000 0) 0 0 / 20% 100%;
   transition: --n .5s steps(5);
@@ -102,7 +107,7 @@ h3 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.15rem); line-height: 1.06; lette
   color: var(--on); text-decoration: none; transition: transform var(--t1) var(--out);
 }
 .btn::before, .btn::after { content: ""; position: absolute; inset: 0; border-radius: 5px; transform: skewX(-14deg); }
-.btn::before { z-index: -2; background: var(--a); box-shadow: 0 6px 0 color-mix(in oklab, var(--a) 55%, #000); transition: box-shadow var(--t1) var(--out), background-color var(--t2); }
+.btn::before { z-index: -2; background: var(--fire); box-shadow: 0 6px 0 color-mix(in oklab, var(--a) 55%, #000); transition: box-shadow var(--t1) var(--out), background-color var(--t2); }
 .btn::after { z-index: -1; background: var(--ink); clip-path: inset(0 100% 0 0 round 5px); transition: clip-path var(--t2) var(--out); }
 .btn > span { display: inline-flex; align-items: center; gap: 14px; }
 .btn > span::after {
@@ -129,7 +134,7 @@ kbd.w { padding-inline: 18px; }
 kbd.dn, button:active > kbd { transform: translateY(5px); background: var(--a); color: var(--on); box-shadow: inset 0 1px 0 #fff4, 0 1px 0 color-mix(in oklab, #000 45%, var(--up2)); }
 
 /* Song progress along the top edge, as in the skins */
-.song { position: fixed; inset: 0 0 auto; height: 3px; z-index: 60; background: var(--a); transform: scaleX(0); transform-origin: 0 0; transition: background-color var(--t2); }
+.song { position: fixed; inset: 0 0 auto; height: 3px; z-index: 60; background: var(--g); transform: scaleX(0); transform-origin: 0 0; transition: background-color var(--t2); }
 @supports (animation-timeline: scroll()) { .song { animation: song linear both; animation-timeline: scroll(root); } }
 @keyframes song { to { transform: none; } }
 
@@ -164,7 +169,7 @@ kbd.dn, button:active > kbd { transform: translateY(5px); background: var(--a); 
 .pal button { position: relative; min-width: 50px; height: 36px; padding: 0 10px; border-radius: 4px; font-size: .875rem; font-weight: 700; color: var(--dim); transition: color var(--t1), background var(--t2); }
 .pal button > span { display: block; transform: skewX(14deg); }
 .pal button::after { content: ""; position: absolute; inset: -5px 0; }
-.pal [aria-pressed="true"] { background: var(--a); color: var(--on); }
+.pal [aria-pressed="true"] { background: var(--fire); color: var(--on); }
 html:not(.js) .pal { display: none; }
 
 /* ---------- Hero ---------- */
@@ -250,7 +255,7 @@ html:not(.js) .tape { visibility: hidden; }
 .rate-tr { position: relative; }
 .rate input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; }
 .rate input:active { cursor: grabbing; }
-.rate input::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--a) var(--p, 80%), color-mix(in oklab, var(--ink) 24%, var(--base)) 0); border-radius: 2px; }
+.rate input::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, #0000 var(--p, 80%), color-mix(in oklab, var(--ink) 24%, var(--base)) 0), var(--tri); border-radius: 2px; }
 .rate input::-moz-range-track { height: 6px; background: color-mix(in oklab, var(--ink) 24%, var(--base)); border-radius: 2px; }
 .rate input::-moz-range-progress { height: 6px; background: var(--a); border-radius: 2px; }
 .rate input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 28px; margin-top: -11px; border: 0; border-radius: 4px; background: var(--ink); transform: skewX(-14deg); box-shadow: 0 5px 0 color-mix(in oklab, var(--ink) 52%, #000); transition: background var(--t1); }
@@ -268,7 +273,7 @@ html:not(.js) .tape { visibility: hidden; }
 .strip button:first-child { border-left: 0; }
 .strip button:focus-visible { outline-offset: -5px; }
 .strip button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--a); transform: translateY(150%) skewY(-5deg) scaleY(1.4); transition: transform var(--t2) var(--out); }
-.strip button::after { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--a); transform: scaleX(0); transform-origin: 0 0; transition: transform var(--t2) var(--out); }
+.strip button::after { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--tri); transform: scaleX(0); transform-origin: 0 0; transition: transform var(--t2) var(--out); }
 .strip button[aria-pressed="true"]::after { transform: none; }
 .strip button[aria-pressed="true"] { background: var(--wash); }
 .strip img, .rnd-q { flex: none; width: 46px; height: 46px; transition: transform var(--t2) var(--snap); }
@@ -290,7 +295,7 @@ html:not(.js) .tape { visibility: hidden; }
 }
 
 /* The test, in plain sight: four lanes where .osu files fall in and dans come out */
-.tb { position: relative; display: block; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in oklab, var(--a) 4%, transparent), color-mix(in oklab, var(--a) 20%, transparent)); text-decoration: none; overflow: clip; scroll-margin-top: 0; }
+.tb { position: relative; display: block; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in oklab, var(--b) 13%, transparent), color-mix(in oklab, var(--wine) 15%, transparent) 55%, color-mix(in oklab, var(--a) 24%, transparent)); text-decoration: none; overflow: clip; scroll-margin-top: 0; }
 .tb:focus-visible { outline-offset: -6px; }
 .tb-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 88px); align-items: center; }
 .tb-t { display: grid; justify-items: start; gap: 22px; padding-block: clamp(48px, 5vw, 80px); }
@@ -350,7 +355,7 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 .msd li { display: grid; grid-template-columns: 8.2em 1fr 3.4em; gap: 14px; align-items: center; min-height: 42px; font-weight: 500; transition: color var(--t1); }
 .msd i { display: block; height: 16px; width: calc(var(--v) / 38 * 100%); border-radius: 2px; background: color-mix(in oklab, var(--ink) 34%, var(--base)); transform: skewX(-20deg); transform-origin: 0 50%; transition: background var(--t1); }
 .msd b { text-align: right; font-variant-numeric: tabular-nums; }
-.msd .top1 i { background: var(--a); }
+.msd .top1 i { background: var(--fire); }
 
 .grades { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 clamp(14px, 2vw, 28px); font: 900 clamp(2.3rem, 1rem + 4.4vw, 5rem)/1.04 var(--fd); font-stretch: 125%; letter-spacing: -.06em; }
 .grades li { color: color-mix(in oklab, var(--ink) calc(100% - var(--k, 0) * 9%), var(--base)); transition: color var(--t1), transform var(--t2) var(--snap); cursor: default; }
@@ -362,11 +367,13 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 
 /* Skins */
 .skins { background: color-mix(in oklab, var(--down) 80%, transparent); }
+/* Light that comes in from one side, never behind the words: cold on the left, wine on the right */
+.skins, .foot { background-image: radial-gradient(54% 42% at 100% 46%, color-mix(in oklab, var(--wine) 27%, transparent), transparent), radial-gradient(54% 44% at 0 50%, color-mix(in oklab, var(--cy) 25%, transparent), transparent) !important; }
 .skins .sh { margin-bottom: clamp(26px, 2.8vw, 40px); }
 .sk { display: grid; grid-template-columns: minmax(210px, 290px) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
 .sk-l { display: grid; }
 .sk-l button { position: relative; min-height: 44px; padding: 0 0 0 4px; text-align: left; font-size: 1.1875rem; font-weight: 500; color: var(--low); transition: color var(--t1), transform var(--t2) var(--out); }
-.sk-l button::before { content: ""; position: absolute; left: 0; top: 12px; width: 20px; height: 20px; border-radius: 2px; background: var(--a); transform: skewX(-20deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
+.sk-l button::before { content: ""; position: absolute; left: 0; top: 12px; width: 20px; height: 20px; border-radius: 2px; background: var(--fire); transform: skewX(-20deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
 .sk-l button[aria-selected="true"] { color: var(--ink); font-weight: 750; transform: translateX(34px); }
 .sk-l button[aria-selected="true"]::before { transform: translateX(-34px) skewX(-20deg); }
 .sk-s { display: grid; gap: 20px; min-width: 0; }
@@ -422,7 +429,7 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px clamp(20px, 3vw, 48px); border-bottom: 1px solid var(--line); }
 .seg button { position: relative; min-height: 70px; padding: 10px 0 18px; text-align: left; font: 750 clamp(1.05rem, .9rem + .6vw, 1.4rem)/1.1 var(--fd); font-stretch: 116%; letter-spacing: -.025em; color: var(--low); transition: color var(--t1); }
 .seg button small { display: block; margin-top: 5px; font: 400 .9375rem/1.2 var(--f); letter-spacing: 0; }
-.seg button::after { content: ""; position: absolute; inset: auto 0 -1px; height: 5px; background: var(--a); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
+.seg button::after { content: ""; position: absolute; inset: auto 0 -1px; height: 5px; background: var(--tri); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
 .seg button[aria-selected="true"] { color: var(--ink); }
 .seg button[aria-selected="true"]::after { transform: none; }
 .leg { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: 26px 0 10px; font-size: .9375rem; color: var(--dim); }
@@ -470,7 +477,7 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 5vw, 88px); }
 .fil { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; }
 .fil button { position: relative; min-height: 44px; font-weight: 600; color: var(--low); transition: color var(--t1); }
-.fil button::after { content: ""; position: absolute; inset: auto 0 6px; height: 4px; background: var(--a); transform: skewX(-20deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
+.fil button::after { content: ""; position: absolute; inset: auto 0 6px; height: 4px; background: var(--tri); transform: skewX(-20deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
 .fil button[aria-pressed="true"] { color: var(--ink); }
 .fil button[aria-pressed="true"]::after { transform: skewX(-20deg); }
 
@@ -504,7 +511,7 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 .mini b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .mini .me { color: var(--ink); font-weight: 700; }
 .mini .me b { font-weight: 750; }
-.mini .me i { background: var(--a); }
+.mini .me i { background: var(--fire); }
 
 .h2h { display: grid; gap: 6px; }
 .h2h li { display: grid; grid-template-columns: 116px minmax(0, 1fr) 158px; gap: 22px; align-items: center; min-height: 46px; }
@@ -512,7 +519,7 @@ figcaption { color: var(--low); font-size: .9375rem; line-height: 1.45; }
 .h2h div { display: flex; gap: 2px; height: 28px; background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 2px 100% no-repeat; position: relative; }
 .h2h div::after { content: ""; position: absolute; left: 50%; top: -9px; bottom: -9px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; }
 .h2h i { display: flex; align-items: center; flex: 0 0 auto; font-style: normal; transform-origin: 0 50%; }
-.h2h .w { --c: var(--a); width: calc(var(--w) * 1% - 2px); padding-left: 10px; color: var(--on); background: var(--a); border-radius: 3px 0 0 3px; }
+.h2h .w { --c: var(--a); width: calc(var(--w) * 1% - 2px); padding-left: 10px; color: var(--on); background: var(--fire); border-radius: 3px 0 0 3px; }
 .h2h .t { width: calc(var(--t) * 1% - 2px); background: color-mix(in oklab, var(--ink) 12%, var(--base)); }
 .h2h .l { width: calc(var(--l) * 1%); justify-content: flex-end; padding-right: 10px; background: color-mix(in oklab, var(--ink) 30%, var(--base)); border-radius: 0 3px 3px 0; transform-origin: 100% 50%; }
 .h2h b { font-size: .875rem; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -558,7 +565,7 @@ summary::-webkit-details-marker { display: none; }
 .track li b { font-size: 1.25rem; font-weight: 750; line-height: 1.35; }
 .track li span { max-width: 40ch; color: var(--dim); }
 .compat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px clamp(18px, 2.4vw, 40px); margin-top: clamp(40px, 5vw, 80px); }
-.compat div { padding-top: 16px; border-top: 4px solid var(--a); }
+.compat div { padding-top: 16px; border-top: 4px solid; border-image: var(--tri) 1; }
 .compat dt { font-weight: 750; }
 .compat dd { color: var(--dim); line-height: 1.45; }
 
@@ -595,13 +602,13 @@ summary::-webkit-details-marker { display: none; }
   .rel-nav .major b { font-weight: 900; font-size: 1.375rem; color: var(--ink); }
   .rel-nav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
   .rel-nav [aria-selected="true"], .rel-nav [aria-selected="true"] b { color: var(--on) !important; }
-  .rel-nav [aria-selected="true"]::after { left: 0; top: 2px; width: calc(100% - 8px); height: 44px; border-radius: 4px; background: var(--a); transform: skewX(-8deg); }
+  .rel-nav [aria-selected="true"]::after { left: 0; top: 2px; width: calc(100% - 8px); height: 44px; border-radius: 4px; background: var(--fire); transform: skewX(-8deg); }
   .rel-nav button:focus-visible { outline-offset: -4px; }
   .js .rels details { grid-column: 2; border: 0; }
   .js .rels details:not([open]), .js .rels summary { display: none; }
   .js .rels > details > div { max-width: none; padding: 0; min-height: 560px; }
   .rel-h { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 30px; padding-bottom: 26px; border-bottom: 2px solid var(--line); }
-  .rel-h b { font: 900 clamp(5rem, 11vw, 10rem)/.8 var(--fd); font-stretch: 125%; letter-spacing: -.065em; padding: .04em .07em .04em 0; color: var(--a); }
+  .rel-h b { font: 900 clamp(5rem, 11vw, 10rem)/.8 var(--fd); font-stretch: 125%; letter-spacing: -.065em; padding: .04em .07em .04em 0; background: linear-gradient(100deg, var(--wine), var(--a) 58%, color-mix(in oklab, var(--a) 66%, #ffd9b8)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .rel-h time { font-size: 1.125rem; color: var(--dim); }
   .js .rels h4 { margin: 36px 0 14px; font: 800 clamp(1.3rem, 1rem + .9vw, 1.8rem)/1.15 var(--fd); font-stretch: 116%; letter-spacing: -.03em; text-wrap: balance; }
   .js .rels h4:first-of-type { margin-top: 30px; }

@@ -24,7 +24,7 @@
 :is(.drop-l, .over) i:nth-child(2) { --k: 1; } :is(.drop-l, .over) i:nth-child(3) { --k: 2; } :is(.drop-l, .over) i:nth-child(4) { --k: 3; }
 .drop-l i::after { content: ""; position: absolute; inset: auto 8% 26px; height: 24px; border-radius: 4px; background: var(--up2); transition: background var(--t1); }
 .drop.over .drop-l i::before { transform: none; }
-.drop.over .drop-l i::after { background: var(--a); }
+.drop.over .drop-l i::after { background: var(--fire); }
 .has .drop { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; clip-path: inset(50%); }
 .over { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: repeat(4, 1fr); pointer-events: none; opacity: 0; background: color-mix(in oklab, var(--base) 78%, transparent); transition: opacity var(--t1); }
 .over i { position: relative; border-left: 1px solid var(--line); }
@@ -70,10 +70,10 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .wheel-h input::placeholder { color: var(--low); opacity: 1; }
 .sort { display: flex; padding: 4px; border-radius: 8px; background: color-mix(in oklab, var(--down) 88%, transparent); box-shadow: inset 0 0 0 1px #ffffff1c; }
 .sort button { min-width: 58px; height: 44px; padding-inline: 10px; border-radius: 5px; font-size: .9375rem; font-weight: 650; color: var(--dim); }
-.sort [aria-pressed="true"] { background: var(--a); color: var(--on); }
+.sort [aria-pressed="true"] { background: var(--fire); color: var(--on); }
 .wheel ul { flex: 1; min-height: 0; display: grid; gap: 6px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 30%, transparent) transparent; padding-right: 6px; }
 .wheel li > button, .w-s { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; gap: 12px; align-items: center; width: 100%; min-height: 74px; padding: 8px 10px 8px 20px; text-align: left; border-radius: 8px; overflow: clip; background: color-mix(in oklab, #000 34%, var(--base)); transition: background var(--t1); }
-.wheel li > button::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; width: 22px; background: var(--a); transform: skewX(-9deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
+.wheel li > button::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; width: 22px; background: var(--fire); transform: skewX(-9deg) scaleX(0); transform-origin: 0 50%; transition: transform var(--t2) var(--out); }
 .wheel li > [aria-pressed="true"]::before { transform: skewX(-9deg); }
 .wheel li > [aria-pressed="true"] { background: var(--wash); }
 .wheel button:focus-visible { outline-offset: -3px; }
@@ -120,7 +120,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .sc-f { position: relative; min-width: 0; display: grid; }
 .sc-f canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .big { position: absolute; left: 50%; top: 50%; width: 104px; height: 84px; margin: -42px 0 0 -52px; background: none; transition: opacity var(--t2), transform var(--t2) var(--snap); }
-.big::before { content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--a); transform: skewX(-14deg); box-shadow: 0 6px 0 color-mix(in oklab, var(--a) 55%, #000); }
+.big::before { content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--fire); transform: skewX(-14deg); box-shadow: 0 6px 0 color-mix(in oklab, var(--a) 55%, #000); }
 .big i, .pp i { position: relative; display: block; width: 24px; height: 28px; margin: auto; background: var(--on); clip-path: polygon(8% 0, 100% 50%, 8% 100%, 8% 0, 8% 0, 8% 0); }
 .on .big { opacity: 0; transform: scale(.8); pointer-events: none; }
 .wait .big i, .wait .pp i { animation: wait .7s steps(2) infinite; }
@@ -132,7 +132,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .read .ov-tier { font-size: clamp(2rem, 17cqi, 4rem); margin: 0; }
 .read .ov-sub { gap: 14px; }
 .read .ticks i { width: clamp(15px, 7cqi, 24px); background: #ffffff30; }
-.read .ticks i.f { background: var(--a); }
+.read .ticks i.f { background: var(--fire); }
 .read .ticks { gap: 6px; }
 .read .sc-v { font-size: 1rem; }
 .sc-n4 { display: grid; gap: 4px; margin-top: 22px; padding-top: 14px; border-top: 2px solid #ffffff2b; }
@@ -172,21 +172,21 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .opt output { font-size: .9375rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .opt input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 38px; margin: 0; background: none; cursor: grab; }
 .opt input[type="range"]:active { cursor: grabbing; }
-.opt input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--a) var(--p, 50%), #ffffff3d 0); }
+.opt input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #0000 var(--p, 50%), #3b414c 0), var(--tri); }
 .opt input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: #ffffff3d; }
-.opt input[type="range"]::-moz-range-progress { height: 4px; background: var(--a); }
+.opt input[type="range"]::-moz-range-progress { height: 4px; background: var(--fire); }
 .opt input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; margin-top: -9px; border-radius: 3px; background: var(--ink); transform: skewX(-14deg); transition: background var(--t1); }
 .opt input[type="range"]::-moz-range-thumb { width: 18px; height: 22px; border: 0; border-radius: 3px; background: var(--ink); transform: skewX(-14deg); }
-.opt input[type="range"]:is(:active, :focus-visible)::-webkit-slider-thumb { background: var(--a); }
+.opt input[type="range"]:is(:active, :focus-visible)::-webkit-slider-thumb { background: var(--fire); }
 /* The rate's 17 steps as ticks under its track; the one at 1× a little taller */
 .rate-tr { position: relative; }
 .opt .rate-st { position: absolute; inset: auto 9px 3px; height: 8px; margin: 0; font-size: 0; pointer-events: none; }
 .opt .rate-st span:nth-child(n) { top: auto; bottom: 0; width: 2px; height: 5px; margin-left: -1px; padding: 0; transform: none; visibility: visible; background: #ffffff30; }
 .opt .rate-st span:nth-child(7) { height: 8px; background: #ffffff70; }
-.opt .rate-st span:nth-child(n).on { background: var(--a); }
+.opt .rate-st span:nth-child(n).on { background: var(--fire); }
 .tg { display: flex; gap: 3px; padding: 3px; border-radius: 7px; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff17; }
 .tg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 32px; padding: 0 10px; border-radius: 5px; font-size: .875rem; font-weight: 650; color: #ffffffb3; transition: background var(--t1), color var(--t1); }
-.tg [aria-pressed="true"] { background: var(--a); color: var(--on); }
+.tg [aria-pressed="true"] { background: var(--fire); color: var(--on); }
 .tg-i { flex: none; }
 .tg-i button { flex: none; width: 38px; padding: 0; }
 .ar { width: 10px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 100% 46%, 66% 46%, 66% 100%, 34% 100%, 34% 46%, 0 46%); }
@@ -196,7 +196,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .sw i { position: relative; flex: none; width: 28px; height: 16px; border-radius: 8px; background: #ffffff2e; transition: background var(--t1); }
 .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform var(--t2) var(--snap); }
 .sw[aria-pressed="true"] { color: var(--ink); }
-.sw[aria-pressed="true"] i { background: var(--a); }
+.sw[aria-pressed="true"] i { background: var(--fire); }
 .sw[aria-pressed="true"] i::after { transform: translateX(12px); }
 .opt select { flex: 0 1 136px; min-width: 0; height: 38px; padding: 0 30px 0 12px; border: 0; border-radius: 7px; appearance: none; -webkit-appearance: none; cursor: pointer; font: 650 .875rem/1 var(--f); color: var(--ink); box-shadow: inset 0 0 0 1px #ffffff17;
   background: #ffffff0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px; }
@@ -239,7 +239,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
   .lab-a button:hover { text-decoration-color: var(--a); }
   .sort [aria-pressed="false"]:hover { color: var(--ink); }
   .dots-p i:hover { background: var(--ink); }
-  .pp:not(:disabled):hover::before { background: var(--a); }
+  .pp:not(:disabled):hover::before { background: var(--fire); }
   :is(.tg [aria-pressed="false"], .sw[aria-pressed="false"]):hover { color: var(--ink); }
   .opt select:hover { box-shadow: inset 0 0 0 1px #ffffff40; }
   .big:hover { transform: scale(1.06); }

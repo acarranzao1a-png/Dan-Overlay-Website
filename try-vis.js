@@ -7,7 +7,7 @@ window.DAN.vis = (cv, o) => {
   const B = Array.from({ length: N }, (_, i) => { const lo = F0 * (F1 / F0) ** (i / N), hi = F0 * (F1 / F0) ** ((i + 1) / N), mid = Math.sqrt(lo * hi); return { lo, hi, mid, tilt: 3 * Math.log2(mid / 1000), long: hi < SPLIT }; });
   const KICK = B.map((b, i) => b.mid > 40 && b.mid < 140 ? i : -1).filter(i => i >= 0), BASS = B.map((b, i) => b.mid < 160 ? i : -1).filter(i => i >= 0);
   const db = new Float32Array(N), avg = new Float32Array(N).fill(-200), shown = new Float32Array(N);
-  let fl = null, fs = null, ceil = -60, eP = 0, fm = 0, fv = 0, top = 1e-4, last = -1e9, kick = 0, bars = false, beat = false, raf = 0, prev = 0, W = 0, H = 0, D = 1, col = [255, 106, 61];
+  let fl = null, fs = null, ceil = -60, eP = 0, fm = 0, fv = 0, top = 1e-4, last = -1e9, kick = 0, bars = false, beat = false, raf = 0, prev = 0, W = 0, H = 0, D = 1, col = [255, 106, 61], low = [31, 143, 230], mid = [211, 22, 79];
 
   function read({ long, short }) {
     const hz = long.context.sampleRate;
@@ -65,7 +65,7 @@ window.DAN.vis = (cv, o) => {
     }
     if (bars) {
       const n = clamp(Math.floor(W / 9), 24, 220), w = W / n, gap = Math.max(1, w * .34), tall = H * .36, f = c.createLinearGradient(0, H, 0, H - tall);
-      f.addColorStop(0, rgba(.5)); f.addColorStop(.5, rgba(.2)); f.addColorStop(1, rgba(.04)); c.fillStyle = f;
+      f.addColorStop(0, `rgba(${low},.62)`); f.addColorStop(.42, `rgba(${mid},.42)`); f.addColorStop(1, rgba(.12)); c.fillStyle = f;
       c.beginPath();
       for (let j = 0; j < n; j++) {
         const a = j * N / n, z = (j + 1) * N / n; let v = 0;
@@ -94,7 +94,7 @@ window.DAN.vis = (cv, o) => {
     wake,
     set bars(v) { bars = v; if (!v && !raf) c.clearRect(0, 0, cv.width, cv.height); wake(); },
     set beat(v) { beat = v; if (!v) { kick = 0; if (o.bg) o.bg.style.transform = ''; } wake(); },
-    set colour(hex) { const n = parseInt(hex.slice(1, 7), 16); col = [n >> 16, n >> 8 & 255, n & 255]; },
+    set colour(p) { const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); col = v(p.a); low = v(p.b); mid = v(p.w); },
     get kick() { return kick; }
   };
 };

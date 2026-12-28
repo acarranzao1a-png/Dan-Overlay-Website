@@ -18,7 +18,14 @@ window.DAN = (() => {
   };
   const SUB = ['Low', 'Mid-Low', 'Mid', 'Mid-High', 'High'];
   // Two palettes: the site's own (the one on the share image) and one per dan
-  const MAIN = { a: '#ff6a3d', b: '#1f8fe6', base: '#050a18', g: '#19bdf0, #6a4ff0 30%, #ff2468 58%, #ff6a3d 78%, #ffbe78' };
+  // a: coral. b: blue. w: the wine between them. c: the cyan at the cold end. The order of the reeded glass on the share image
+  const MAIN = { a: '#ff6a3d', b: '#1f8fe6', w: '#d3164f', c: '#12acd8', base: '#050a18', g: '#19bdf0, #1f6fd0 20%, #7a1466 42%, #d3164f 62%, #ff6a3d 82%, #ffb58a' };
+  // Each dan's own middle colour, from its gradient; with only two, half way between them
+  for (const p of Object.values(T)) {
+    p.c = p.b;
+    const g = p.g.match(/#[0-9a-f]{6}/gi), n = g.length, v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    p.w = n > 2 ? g[n >> 1] : '#' + v(g[0]).map((x, i) => Math.round((x + v(g[1])[i]) / 2).toString(16).padStart(2, '0')).join('');
+  }
   const root = document.documentElement, byDan = () => root.classList.contains('by-dan');
   const danPal = t => T[t] || T[0], pal = t => byDan() ? danPal(t) : MAIN;
   function setPalette(dan) {

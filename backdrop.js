@@ -9,7 +9,7 @@ window.DAN.backdrop = (first, covers) => {
   const none = { pulse() { } };
   if (!gl) return none;
   const FS = `precision highp float;
-    uniform vec2 R; uniform float T, S, V, C; uniform vec3 M, A, B; uniform vec3 W[4];
+    uniform vec2 R; uniform float T, S, V, C; uniform vec3 M, A, B, N; uniform vec3 W[4];
     vec2 h(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453) * 2. - 1.; }
     float n(vec2 p) { vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6. - 15.) + 10.);
       return mix(mix(dot(h(i), f), dot(h(i + vec2(1, 0)), f - vec2(1, 0)), u.x), mix(dot(h(i + vec2(0, 1)), f - vec2(0, 1)), dot(h(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y); }
@@ -29,9 +29,11 @@ window.DAN.backdrop = (first, covers) => {
       if (lv > 4.5) { vec2 q = abs(l); g = max(g, 1. - smoothstep(th, th + 1.1, abs(q.x + q.y - C * .5) * .7071)); }
       float hot = clamp(M.z * exp(-dot(d, d) * 16.) + wave, 0., 1.);
       float al = g * ((lv < 2. ? .3 : lv < 3. ? .1 : lv < 4. ? .2 : lv < 5. ? .23 : .25) + .2 * hot) * .76 * (1.02 - .55 * dot(A * A, vec3(.21, .72, .07)));
-      float gl = .05 * smoothstep(1.1, 0., length(uv - vec2(R.x / R.y * .86, .95)));
-      vec3 c = mix(mix(B, A, .45), A, clamp(lv / 5. + hot, 0., 1.));
-      gl_FragColor = vec4(c * al + B * gl, al + gl);
+      float gl = .05 * smoothstep(1.1, 0., length(uv - vec2(0., .9)));
+      // blue below, wine half way up, the accent on the heights; and a glow of the first two in opposite corners
+      float up = clamp(lv / 5. + hot, 0., 1.); vec3 c = mix(mix(B, N, smoothstep(.1, .55, up)), A, smoothstep(.5, .95, up));
+      float wn = .13 * smoothstep(1.25, 0., length((uv - vec2(R.x / R.y, .62)) * vec2(1., .8)));
+      gl_FragColor = vec4(c * al * 1.12 + B * gl * 1.5 + N * wn, al + gl + wn);
     }`;
   const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; };
   const pr = gl.createProgram();
@@ -41,16 +43,16 @@ window.DAN.backdrop = (first, covers) => {
   gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.bindAttribLocation(pr, 0, 'a'); const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['R', 'T', 'S', 'V', 'C', 'M', 'A', 'B', 'W'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  const u = Object.fromEntries(['R', 'T', 'S', 'V', 'C', 'M', 'A', 'B', 'N', 'W'].map(k => [k, gl.getUniformLocation(pr, k)]));
   const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255);
 
   let scale = 1, time = 20, last = 0, raf = 0, rest = false, still = calm.matches, ys = scrollY, vel = 0, slow = 0, seen = 0, wi = 0, dead = false;
-  let c = [rgb(first.a), rgb(first.b)], goal = c;
+  let c = [rgb(first.a), rgb(first.b), rgb(first.w)], goal = c;
   const m = [.5, .5, 0], to = [.5, .5, 0], W = new Float32Array(12);
   function size() { cv.width = Math.max(1, Math.round(innerWidth * scale)); cv.height = Math.max(1, Math.round(innerHeight * scale)); gl.viewport(0, 0, cv.width, cv.height); if (still) draw(); }
   function draw() {
     gl.uniform2f(u.R, cv.width, cv.height); gl.uniform1f(u.T, time); gl.uniform1f(u.S, ys / innerHeight * .3); gl.uniform1f(u.V, vel); gl.uniform1f(u.C, Math.round((innerWidth > 860 ? 24 : 20) * scale));
-    gl.uniform3fv(u.M, m); gl.uniform3fv(u.A, c[0]); gl.uniform3fv(u.B, c[1]); gl.uniform3fv(u.W, W);
+    gl.uniform3fv(u.M, m); gl.uniform3fv(u.A, c[0]); gl.uniform3fv(u.B, c[1]); gl.uniform3fv(u.N, c[2]); gl.uniform3fv(u.W, W);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function step(now) {
@@ -74,7 +76,7 @@ window.DAN.backdrop = (first, covers) => {
   const wave = (x, y) => { W.set([x / innerHeight, 1 - y / innerHeight, .02], wi); wi = (wi + 3) % 12; };
   addEventListener('resize', size);
   document.addEventListener('visibilitychange', wake);
-  document.addEventListener('tint', e => { goal = [rgb(e.detail.a), rgb(e.detail.b)]; if (still || calm.matches) { c = goal; draw(); } else wave(innerWidth / 2, innerHeight * .5); });
+  document.addEventListener('tint', e => { goal = [rgb(e.detail.a), rgb(e.detail.b), rgb(e.detail.w)]; if (still || calm.matches) { c = goal; draw(); } else wave(innerWidth / 2, innerHeight * .5); });
   if (fine.matches) {
     addEventListener('pointermove', e => { to[0] = e.clientX / innerHeight; to[1] = 1 - e.clientY / innerHeight; to[2] = 1; }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { to[2] = 0; });
