@@ -1,7 +1,7 @@
 /* What the app does for a skin, done here by the page that shows it (skins-live.js): it writes the numbers of the map in
    their places and hands over the same things the app does — the map, its dan, its timeline, the time of the song and the
    sound. There is no song here, so the sound is made from the note density of the map and the beat of its timing. */
-var _settings = { j2Pulse: true, j2PulseBg: true };
+var _settings = { j2Pulse: true, j2PulseBg: true, kForm: 'full' };
 (() => {
   'use strict';
   const root = document.documentElement, all = q => document.querySelectorAll(q);
@@ -61,6 +61,7 @@ var _settings = { j2Pulse: true, j2PulseBg: true };
     if (d.zoom) zoom = d.zoom;
     if (d.calm != null) root.classList.toggle('reduce-motion', d.calm);
     if (d.open != null) hud().classList.toggle('expanded', d.open);
+    if (d.form) { _settings.kForm = d.form; call('__danSkinVizRefresh'); }   // Kaleido: full, dan, icon or words
     if (d.map) choose(d.map);
     if (d.run != null) run(d.run);
   });

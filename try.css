@@ -101,7 +101,11 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 
 .deck { position: relative; isolation: isolate; min-width: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: clip; background: #07080c; box-shadow: inset 0 0 0 1px #ffffff14, 0 34px 80px -30px #000; container-type: inline-size; scroll-margin-top: 84px; }
 .deck-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.deck::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #07080cf0, #07080cb8 34%, #07080c8f 50%, #07080cb8 66%, #07080cf0), linear-gradient(0deg, #07080cf2, #07080c00 46%); }
+.deck-s, .deck-l { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.deck.on :is(.deck-bg, .deck-s, .deck-l) { will-change: transform, opacity; }
+/* The borders light up with each beat */
+.deck-l { opacity: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--a) 80%, #fff), inset 0 0 70px -8px var(--a); }
+.deck-s { background: linear-gradient(90deg, #07080cf0, #07080cb8 34%, #07080c8f 50%, #07080cb8 66%, #07080cf0), linear-gradient(0deg, #07080cf2, #07080c00 46%); }
 .scene { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 34cqi, 420px) minmax(0, 1fr); height: var(--rh); }
 .sc-l, .sc-r { min-width: 0; display: flex; flex-direction: column; padding: clamp(18px, 2.4cqi, 34px); }
 .sc-l { justify-content: flex-end; gap: 10px; }
@@ -135,7 +139,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 .read .ticks i.f { background: var(--fire); }
 .read .ticks { gap: 6px; }
 .read .sc-v { font-size: 1rem; }
-.sc-n4 { display: grid; gap: 4px; margin-top: 22px; padding-top: 14px; border-top: 2px solid #ffffff2b; }
+.sc-n4 { display: grid; gap: 1px; margin-top: 16px; padding-top: 10px; border-top: 2px solid #ffffff2b; }
 .sc-n4 div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .sc-n4 dt { font-size: .9375rem; color: #ffffffc4; }
 .sc-n4 dd { font-size: 1.1875rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -261,7 +265,7 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
   .sc-f { grid-area: f; height: 500px; }
   .sc-r { grid-area: r; }
   .sc-t { -webkit-line-clamp: 3; }
-  .deck::before { background: linear-gradient(0deg, #07080ce6, #07080cb0 60%, #07080cd0); }
+  .deck-s { background: linear-gradient(0deg, #07080ce6, #07080cb0 60%, #07080cd0); }
 }
 
 @media (max-width: 720px) {
@@ -313,3 +317,13 @@ body:not(.has) .lab-bar { justify-content: center; margin-top: 18px; text-align:
 }
 @media (prefers-reduced-motion: reduce) { .wheel .busy .w-i:empty::before, .read.busy .ov-tier, .wait .big i, .wait .pp i { animation: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .drop, .try-k section, .port, .opts, .wheel-h input, .sort { background: var(--base); } }
+
+/* The dan beats with the song: its emblem, with a glow and a ring, or its name when it has none */
+.let-w { position: relative; flex: none; display: grid; }
+.let-w:has(> img[hidden]) { display: none; }
+.let-w > i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; }
+.let-w > i:first-child { inset: -45%; background: radial-gradient(closest-side, color-mix(in oklab, var(--tc, var(--a)) 75%, transparent), transparent); }
+.let-w > i:nth-child(2) { border: 2px solid var(--tc, var(--a)); }
+.let-w > img { position: relative; }
+.read .ov-tier { transform-origin: 0 60%; }
+.deck.on :is(.let-w > img, .let-w > i, .ov-tier) { will-change: transform; }

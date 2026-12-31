@@ -924,3 +924,26 @@ summary::-webkit-details-marker { display: none; }
   .stage { padding-top: 6px; }
   .strip button { min-height: 78px; padding-block: 10px; }
 }
+
+/* 7K: the switch of the gallery, and its own section */
+.sk-keys { margin-bottom: clamp(24px, 3vw, 44px); }
+.sk-l button[hidden] { display: none; }
+.sk-l:has([hidden]) { align-self: start; }
+.k7 { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 10px; }
+.k7 li { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.k7 img { width: 100%; height: auto; }
+.k7 b { font-size: .9375rem; font-stretch: 82%; font-weight: 600; color: var(--dim); }
+.k7-n { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(28px, 5vw, 80px); margin-top: clamp(36px, 4.5vw, 68px); }
+.k7-n p { display: grid; gap: 12px; padding-top: 22px; border-top: 1px solid var(--line); }
+.k7-n b { font: 800 clamp(3rem, 2rem + 4.4vw, 6rem)/.9 var(--fd); font-stretch: 116%; letter-spacing: -.045em; }
+.k7-n small { font-size: .4em; letter-spacing: -.02em; color: var(--low); }
+.k7-n span { max-width: 44ch; color: var(--dim); text-wrap: pretty; }
+.k7-n em { font-style: normal; font-weight: 650; color: var(--ink); }
+.k7-s { margin-top: 30px; max-width: 90ch; color: var(--dim); text-wrap: pretty; }
+/* The medals land one after another, from 0th to Stellium, like notes */
+@media (prefers-reduced-motion: no-preference) {
+  .k7 .rv { opacity: 0; transform: translateY(-46px) scale(1.12); transition: none; }
+  .k7 .rv.in { opacity: 1; transform: none; transition: opacity .22s linear calc(var(--k) * 48ms), transform .5s var(--hit) calc(var(--k) * 48ms); }
+}
+@media (max-width: 1100px) { .k7 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 12px; max-width: 720px; margin-inline: auto; } .k7 img { max-width: 104px; } }
+@media (max-width: 640px) { .k7 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 8px; } .k7-n { grid-template-columns: minmax(0, 1fr); } }

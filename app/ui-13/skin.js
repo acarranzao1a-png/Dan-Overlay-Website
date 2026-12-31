@@ -6,7 +6,7 @@
  * The sublevel rides on the emblem as marks (LOW −−, MID-LOW −, MID none,
  * MID-HIGH +, HIGH ++) that carry the emblem's own effect.
  * The other modes use the overlay's palettes;  Celestial, Signicial and LN have
- * emblems of their own (../result/emblems/), Shoegazer and 7K a text one.
+ * emblems of their own (../images/), Shoegazer and 7K a text one.
  *
  * Music: the analysis of the website player (try-vis.js) and of Fumen's
  * visualizer (DerTesti/fumen, src/lib/vis/analysis.ts; both the same): 128
@@ -61,8 +61,9 @@
     ["Iota", "ι", "iota", "#ff3d3d", "#4d0606", "#0e0405", "#ff3a30, #8a0a0a"],
     ["Kappa", "κ", "kappa", "#eef6f6", "#8d9aa0", "#0d0e10", "#ffffff, #b9fbfd 40%, #9aa0a6 70%, #fcfdd7"],
   ].map(([name, l, file, a, a2, base, g]) => ({ name, l, file, a, a2, base, g }));
+  // the Zeta of [GB]Thaumiel, on a map of theirs (DanLevels.redZeta)
+  const RED_ZETA = { name: "Zeta", l: "ζ", file: "zeta-red", a: "#ff5468", a2: "#8f0c20", base: "#19080c", g: "#ff7a88, #b01028" };
   const GREEK_BY_NAME = Object.fromEntries(GREEK.map((d) => [d.name.toLowerCase(), d]));
-  const EMBLEMS = [...Array.from({ length: 10 }, (_, i) => `emblems/d${i + 1}.png`), ...GREEK.map((g) => `emblems/${g.file}.png`)];
 
   const hexRgb = (h) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const strRgb = (s) => { const m = String(s).match(/(\d+)\D+(\d+)\D+(\d+)/); return m ? [+m[1], +m[2], +m[3]] : null; };
@@ -121,10 +122,18 @@
     }
     embImg.hidden = true;
     embTxt.hidden = false;
+    embShape(1);
   }
   const shade = $("px-shade");                     // its shadow (skin.css)
   embImg.addEventListener("load", () => window.Calc.filtered(shade, embImg, "brightness(0) blur(6.4px)", 1.5));
+  let ar = 1;
+  function embShape(v) {
+    if (v === ar) return;
+    ar = v; hud.style.setProperty("--ar", v); hud.classList.toggle("wide-emb", v > 1);
+    if (geoD) measureDrum();                         // its place moved with the text
+  }
   function setEmblemImage(src) {
+    embShape(window.Calc.shape(src));
     if (embImg.getAttribute("src") !== src) embImg.src = src;
     embImg.hidden = false;
     embTxt.hidden = true;
@@ -232,7 +241,7 @@
   let geoD = null, drumMask = null;
   function measureDrum() {
     const cell = drum.parentElement, w = cell.clientWidth, h = cell.clientHeight;
-    geoD = w && h ? { w, h, e: emb.offsetWidth, x: emb.offsetLeft + emb.offsetWidth / 2, y: emb.offsetTop + emb.offsetHeight / 2 } : null;
+    geoD = w && h ? { w, h, e: parseFloat(getComputedStyle(hud).getPropertyValue("--emb")) || emb.offsetHeight, x: emb.offsetLeft + emb.offsetWidth / 2, y: emb.offsetTop + emb.offsetHeight / 2 } : null;
     drumMask = dctx.createLinearGradient(0, 0, 0, h || 1);
     for (const [at, o] of [[0, 0], [0.2, 1], [0.8, 1], [1, 0]]) drumMask.addColorStop(at, `rgba(0,0,0,${o})`);
   }
@@ -326,6 +335,7 @@
   const calc = window.Calc.timing({
     still, wake: () => wake(),
     begin() {
+      Ai.stop();
       const h = lastData ? home(lastData) : { v: 11, unit: 1 }, now = performance.now(), going = hud.classList.contains("calc");
       set = window.Calc.set(lastData && lastData.category); ghost.now(lastData && lastData.category);
       if (!going) { dial.v = h.v; dial.vel = 0; }                  // else it goes on from where it is
@@ -351,7 +361,7 @@
       hud.classList.remove("calc");
       ticks.forEach((t) => { t.style.transform = t.style.opacity = ""; });
       measureLine(); burst = performance.now();
-      land();
+      land(); aiSoon(760);
     },
     draw(now, a, b) {
       const ms = Math.min(400, now - ran), t = b === null ? 0 : smooth(part(b, -PULL, PULL)); ran = now;
@@ -401,7 +411,7 @@
     if (stage === wasStage) return;                 // L changed the layout
     wasStage = stage;
     if (rulerDp) placeRuler(rulerDp, "now");
-    act.stop(); measureRuler(); picture.stop(); fitName();
+    act.stop(); Ai.stop(); measureRuler(); picture.stop(); fitName();
     calc.relayout();
     geo = null;
     fitDiff();
@@ -490,7 +500,35 @@
     marks.querySelectorAll(".px-m").forEach((m, i) => m.animate(
       [{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "none" }], { duration: 340, delay: 320 + i * 130, easing: "ease-out", fill: "backwards" }));
     const cell = emb.parentElement;
-    drops.pop(cell.offsetLeft + cell.offsetWidth / 2, cell.offsetTop + cell.offsetHeight / 2, emb.offsetWidth * 0.72);
+    drops.pop(cell.offsetLeft + cell.offsetWidth / 2, cell.offsetTop + cell.offsetHeight / 2, Math.min(emb.offsetWidth, emb.offsetHeight * 1.3) * 0.72);
+  }
+
+  // ── a dan made with AI (../ai/ai-dan.js) ─────────────────────────────────
+  // Its dan lands as any other's; then a prompt makes it again, in gold
+  const Ai = window.AiDan;
+  let aiTimer = 0, playing = false;
+  function aiSoon(ms) { clearTimeout(aiTimer); if (Ai.waiting && lastData && lastData.reformLabel) aiTimer = setTimeout(aiPlay, ms); }
+  function aiTurn() { if (!Ai.waiting || !lastData || !lastData.reformLabel) return; Ai.gold(true); apply(lastData, true); }
+  const spot = (el) => { let x = el.offsetWidth / 2, y = el.offsetHeight / 2; for (let e = el; e && e !== hud; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, s: el.offsetWidth }; };
+  function aiPlay() {
+    if (!Ai.waiting || !lastData || !lastData.reformLabel) return;
+    if (calc.on) { aiSoon(90); return; }                   // the last of its landing
+    if (still() || playing) { aiTurn(); return; }
+    const name = window.Calc.letters(nameEl, hud), css = getComputedStyle(nameEl);
+    if (!name.length || embImg.hidden || !embImg.complete) { aiTurn(); return; }
+    act.stop(); drops.fade();
+    const fs = parseFloat(css.fontSize), text = hud.querySelector(".px-map-text"), title = spot(text), mono = "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace", x = name[0].x, y = title.y - text.offsetHeight / 2;
+    Ai.play({
+      i: window.DanLevels.level(Number(lastData.dp) || 1).i, host: hud, was: embImg, emb: spot(emb), name, own: gStops.map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(", "),
+      font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`, stretch: "semi-expanded",
+      prompt: { x, y: y + fs * 0.5, font: `800 ${fs > 28 ? 12 : 9.5}px ${mono}`, align: "left" }, step: { x, y: y + fs * 0.5 + (fs > 28 ? 18 : 14), font: `800 ${fs > 28 ? 12 : 9.5}px ${mono}`, align: "left" },
+      hide: [emb, nameEl, text, hud.querySelector(".px-cat")], dimmed: [hud.querySelector(".px-metric"), hud.querySelector(".px-tier")],
+      turn: aiTurn,
+      done(cut) {
+        if (cut || still()) return;
+        marks.querySelectorAll(".px-m").forEach((m, i) => m.animate([{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "none" }], { duration: 340, delay: i * 130, easing: "ease-out", fill: "backwards" }));
+      },
+    });
   }
 
   // ── data from overlay.js (_updateProposalsSkin) ──────────────────────────
@@ -499,20 +537,24 @@
   window.__danSkinData = (d) => { given = d || given; if (d && !calc.result(d)) apply(d, false); };
   // landing: the ruler is on its way to it (calc.aim), and land() comes when it gets there
   function apply(d, landing) {
+    if (d.reformLabel && Ai.waiting && (still() || playing)) Ai.gold(true);        // no time for its arrival
     lastData = d; ghost.of(d.category);
     const cat = String(d.category || "");
     const label = String(d.reformLabel || "");
     const mode = label ? "reform" : /7K/.test(cat) ? "7k" : /LN/.test(cat) ? "ln" : "other";
     hud.dataset.mode = mode;
     geo = null;
-    const greek = GREEK_BY_NAME[label.toLowerCase()];
+    const greek = label === "Zeta" && window.DanLevels.isRed(15) ? RED_ZETA : GREEK_BY_NAME[label.toLowerCase()];
     const num = label.match(/^(\d+)/);
-    if (greek) {
+    if (label && Ai.on) {
+      applyLook(Ai.LOOK);
+      setEmblemImage(window.DanLevels.image(window.DanLevels.level(Number(d.dp) || 1).i));
+    } else if (greek) {
       applyLook(greek);
-      setEmblemImage(`emblems/${greek.file}.png`);
+      setEmblemImage(`../images/reform/${greek.file}.png`);
     } else if (num && +num[1] >= 1 && +num[1] <= 10) {
       applyLook(lookFromPalette(d.palette));
-      setEmblemImage(`emblems/d${+num[1]}.png`);
+      setEmblemImage(`../images/reform/d${+num[1]}.png`);
     } else {
       applyLook(lookFromPalette(d.palette));
       if (d.emblem) setEmblemImage(d.emblem); else setEmblemText(d.symbol);
@@ -531,6 +573,7 @@
     fitName();
     items.forEach((it, i) => it.classList.toggle("on", !!rulerDp && i + 1 === clamp(Math.floor(rulerDp), 1, 20)));
     if (!landing && key !== lastKey) land();
+    if (!landing) aiSoon(780);
     lastKey = key;
     fitDiff();
   }
@@ -552,20 +595,19 @@
     return { ...spec, img: d.emblem || "", text: d.symbol,
       look: { a: `rgb(${trip(a)})`, stops: parseStops(look.g).map(([o, c]) => `${c} ${Math.round(o * 100)}%`).join(", "), fx: "shine" } };
   }
-  window.__danSkinResult = (r) => splash.show({ ...r, map: r.dan === "ready" ? specOf(given) : null, lazer: inLazer });
+  window.__danSkinResult = (r) => splash.show({ ...r, map: r.dan === "ready" ? specOf(given) : null });
+  window.__danSkinRegrade = splash.regrade;
   window.__danSkinResultDan = (r) => splash.dan({ ...r, map: r.dan === "ready" ? specOf(given) : null });
-  let inLazer = false;
   function followResult(p) {
-    inLazer = !!p.lazer;
     const state = Number(p.game_state) || 0;
     if (state === 2) splash.hide();
-    else if (state === 7) { if (p.results_ready !== false) splash.update(window.ResultSplash.percent(p.results_accuracy), p.result_id); }
+    else if (state === 7) { if (p.results_ready !== false) splash.update(window.ResultSplash.percent(p.results_accuracy), p.result_id, p.osu_accuracy, p.v2_accuracy); }
     else splash.leave();
   }
 
   // Idle look: DanOverlay brand colours and logo
   applyLook(BRAND);
-  setEmblemImage("logo.svg");
+  setEmblemImage("../images/logo.svg");
 
   // ── difficulty chip: a long name runs through it in a loop ───────────────
   let diffText = null;
@@ -703,6 +745,7 @@
     const md5 = String((p && p.md5) || "");
     if (md5 && md5 === mapMd5) return;          // same chart (a mod change re-sends it)
     mapMd5 = md5;
+    clearTimeout(aiTimer); Ai.map(p);
     splash.hide();
     given = null;
     beatGrid.reset();
@@ -712,6 +755,8 @@
   window.__danSkinEnvelope = (p) => { if (!notMine(p)) { beatGrid.setEnvelope(p); act.setAudio(p); } };
   window.__danSkinPlay = (p) => {
     if (!p) return;
+    const was = playing; playing = Number(p.game_state) === 2;
+    if (playing && !was) { clearTimeout(aiTimer); Ai.stop(); if (!calc.on) aiTurn(); }       // no arrival in the middle of a play
     followResult(p);
     beatGrid.report(p);
     if ((beatGrid.active() && (beatOn() || bgOn())) || (act.planned() && heard())) wake();
@@ -868,7 +913,7 @@
   }
 
   function frame(now, dt) {
-    if (document.hidden) { act.stop(); swell.stop(); kick = 0; applyBeat(); calc.step(now); picture.stop(); return false; }
+    if (document.hidden) { act.stop(); Ai.stop(); swell.stop(); kick = 0; applyBeat(); calc.step(now); picture.stop(); return false; }
     const t = showTime();
     // the latest frame whose moment has come, and the next one
     while (queue.length > 1 && queue[1].at <= t) queue.shift();

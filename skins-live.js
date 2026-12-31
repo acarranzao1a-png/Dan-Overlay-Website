@@ -1,6 +1,6 @@
-/* Draws the fifteen skins, one isolated frame at a time, and feeds them the map selected on the page.
+/* Draws the sixteen skins, one isolated frame at a time, and feeds them the map selected on the page.
    The twelve of skins.js are the overlay's own HTML and CSS, moved by the rules of overlay.js, which are the ones below.
-   The three new ones run their own scripts, copied from the app (app/): they only have to be told what the app tells them. */
+   The four new ones run their own scripts, copied from the app (app/): they only have to be told what the app tells them. */
 window.DanSkins = (() => {
   'use strict';
   const PAL = {
@@ -13,8 +13,16 @@ window.DanSkins = (() => {
     Kappa: ['125,125,125', '190,190,200'],
   };
   const SYM = { Alpha: 'α', Beta: 'β', Gamma: 'γ', Delta: 'δ', Epsilon: 'ε', Zeta: 'ζ', Eta: 'η', Theta: 'θ', Iota: 'ι', Kappa: 'κ' };
-  const SK = { stream: ['STREAM', 'STREAM'], jumpstream: ['JS', 'STREAM'], handstream: ['HS', 'STAMINA'], stamina: ['STAM', 'STAMINA'], jackspeed: ['JACK', 'JACK'], chordjack: ['CJ', 'JACK'], technical: ['TECH', 'TECH'] };
+  // 7K, as in the overlay (PALETTES_7K)
+  const PAL7 = {
+    '0th Dan': ['142,147,156', '195,200,209'], '1st Dan': ['127,154,184', '180,203,228'], '2nd Dan': ['95,159,202', '157,210,242'], '3rd Dan': ['72,169,184', '143,224,234'],
+    '4th Dan': ['79,176,138', '148,230,196'], '5th Dan': ['95,178,90', '165,232,157'], '6th Dan': ['148,184,63', '211,238,133'], '7th Dan': ['211,178,58', '255,229,136'],
+    '8th Dan': ['221,143,53', '255,198,135'], '9th Dan': ['220,100,64', '255,171,143'], '10th Dan': ['207,63,76', '255,150,160'], Gamma: ['111,99,220', '184,176,255'],
+    Azimuth: ['154,79,208', '219,169,255'], Zenith: ['197,70,168', '255,159,228'], Stellium: ['127,178,255', '229,139,255', '255,141,122'], 'Beyond Stellium': ['127,178,255', '229,139,255', '255,141,122'],
+  };
+  const medal = dan => `../images/7k/k7-${dan.includes('Dan') ? parseInt(dan) : 11 + ['Gamma', 'Azimuth', 'Zenith', 'Stellium'].findIndex(n => dan.includes(n))}.webp`;
   const APP = [
+    { n: 16, name: 'Kaleido', src: 'app/ui-16/index.html', L: [['full', 255, 480, 'Complete'], ['dan', 255, 417, 'With the dan'], ['icon', 255, 315, 'Only the picture'], ['words', 255, 204, 'Only words']] },
     { n: 14, name: 'Course', src: 'app/ui-14/index.html', L: [['expanded', 572, 320, 'Expanded'], ['collapsed', 572, 188, 'Compact']] },
     { n: 13, name: 'Pulse', src: 'app/ui-13/index.html', L: [['expanded', 540, 340, 'Expanded'], ['collapsed', 540, 176, 'Compact']] },
     { n: 15, name: 'Josh type shit v2', src: 'app/ui-15/index.html', L: [['default', 640, 360, 'Full']] },
@@ -60,8 +68,9 @@ window.DanSkins = (() => {
     if (nights.size > 8) nights.delete(nights.keys().next().value); nights.set(key, url); return url;
   }
 
-  function mount(stage, calm) {
-    const S = [...APP, ...window.DAN_SKINS];
+  // which: the skins to show, by number.  The four of the app are the ones that can show a 7K map (d.k7)
+  function mount(stage, calm, which) {
+    const S = [...APP, ...(window.DAN_SKINS || [])].filter(s => !which || which.includes(s.n));
     let cur = -1, lay = 0, D = null, frame = null, doc = null, on = false, raf = 0, song = 0, last = 0, ni = 0, shown = 0;
     let late = false, bars = [], energy = new Float32Array(12), graph = null, tri = null, textAt = 0;
     const $ = id => doc && doc.getElementById(id);
@@ -81,8 +90,8 @@ window.DanSkins = (() => {
       if (!frame) return;
       const s = S[cur], [, w, h] = s.L[lay], g = getComputedStyle(stage), W = stage.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight), cap = innerWidth <= 720 ? 420 : Math.min(470, Math.max(340, innerHeight * .56));
       const k = Math.min(innerWidth <= 720 ? 1.2 : s.src ? 1.5 : 1.34, W / w, cap / h);
-      frame.style.cssText = s.n === 15 ? `width:${Math.floor(w * k)}px;height:${Math.ceil(h * k)}px` : `width:${w}px;height:${h}px;transform:scale(${k})`; // this one fills whatever it is given
-      tell({ zoom: s.n === 15 ? 1 : k });
+      frame.style.cssText = s.n > 14 ? `width:${Math.floor(w * k)}px;height:${Math.ceil(h * k)}px` : `width:${w}px;height:${h}px;transform:scale(${k})`; // these two fill whatever they are given
+      tell({ zoom: s.n > 14 ? 1 : k });
       frame.parentElement.style.cssText = `width:${Math.floor(w * k)}px;height:${Math.ceil(h * k)}px`;
     }
 
@@ -90,20 +99,20 @@ window.DanSkins = (() => {
     let own = false; const tell = m => { if (own) frame.contentWindow.postMessage(m, '*'); };
     addEventListener('message', e => {
       if (!frame || e.source !== frame.contentWindow || e.data?.skin !== 'ready') return;
-      own = true; tell({ calm: calm(), open: S[cur].L[lay][0] === 'expanded' }); size(); send(true); tell({ run: on });
+      if (S[cur].n === 16) try { frame.contentDocument.querySelector('.kl').style.background = 'none'; } catch { /* opened from a folder, a page cannot reach into its frames */ }
+      own = true; tell({ calm: calm(), open: S[cur].L[lay][0] === 'expanded', form: S[cur].n === 16 ? S[cur].L[lay][0] : '' }); size(); send(true); tell({ run: on });
     });
     let sent = 0;
     async function send(now) {
       if (!own || !D) return;
-      const my = ++sent, picture = await night(D.t, PAL[D.dan]); if (my !== sent || !own) return;
-      const c = (window.DAN_CHARTS || {})[`${D.t}|${D.v}`], v = k => D.sk[k] || 0, id = `${D.t}|${D.v}`;
-      const kinds = [['JACK', Math.max(v('jackspeed'), v('chordjack')) * 1.03], ['TECH', v('technical') * 1.02], ['SPEED', v('stream')], ['STAMINA', Math.max(v('jumpstream'), v('handstream'), v('stamina'))]].sort((a, b) => b[1] - a[1]);
+      const my = ++sent, colours = (D.k7 ? PAL7 : PAL)[D.dan], picture = await night(D.t, colours); if (my !== sent || !own) return;
+      const id = `${D.t}|${D.v}`, c = ((D.k7 ? window.DAN_CHARTS_7K : window.DAN_CHARTS) || {})[id];
       tell({ map: {
         md5: id, title: D.t, artist: D.a, diff: D.v, rate: D.rate, now: now && calm(), picture,
-        msd: D.msd.toFixed(2), sr: D.sr.toFixed(2), bpm: Math.round(D.bpm), len: clock(D.len),
+        msd: D.k7 ? '--.--' : D.msd.toFixed(2), sr: D.sr.toFixed(2), bpm: Math.round(D.bpm), len: clock(D.len),
         course: c ? { md5: id, available: true, marathon: false, step_ms: c.s, nps: c.n.match(/../g).map(x => parseInt(x, 36)), first_ms: c.a, last_ms: c.z, stages: [{ start: c.a, end: c.z }], breaks: c.b, timing: c.g, kiai: c.k, drops: c.d } : { md5: id, available: false, timing: [], nps: [], step_ms: 100, first_ms: 0, last_ms: D.len * D.rate },
-        dan: { category: 'REFORM 4K', danTitle: D.dan.toUpperCase(), symbol: SYM[D.dan] || D.dan.split(' ')[0], emblem: '', dp: D.dp, tierCount: D.sub + 1, tierName: SUB[D.sub], palette: PAL[D.dan].map(rgb), reformLabel: D.dan,
-          chartType: kinds[0][1] - kinds[1][1] < .02 * kinds[0][1] ? 'HYBRID' : kinds[0][0], mod: D.rate === 1 ? '' : `${D.rate > 1 ? 'DT' : 'HT'} ${D.rate}×` },
+        dan: { category: D.k7 ? '7K MANIA' : 'REFORM 4K', danTitle: D.dan.toUpperCase(), symbol: D.k7 ? '★' : SYM[D.dan] || D.dan.split(' ')[0], emblem: D.k7 ? medal(D.dan) : '', dp: D.dp, tierCount: D.sub + 1, tierName: SUB[D.sub], palette: colours.map(rgb), reformLabel: D.k7 ? '' : D.dan,
+          chartType: D.y || c?.y || '', mod: D.rate === 1 ? '' : `${D.rate > 1 ? 'DT' : 'HT'} ${D.rate}×` },
       } });
     }
 
@@ -134,7 +143,7 @@ window.DanSkins = (() => {
 
     function layout() {
       const s = S[cur], k = s.L[lay][0], n = s.n, o = $('overlay'), p = $('danPanel');
-      if (s.src) { tell({ open: k === 'expanded' }); size(); return; }
+      if (s.src) { tell({ open: k === 'expanded', form: n === 16 ? k : '' }); size(); return; }
       const open = k === 'expanded';
       if (n >= 4 && n <= 6 || n === 8) (p || o).classList.toggle('is-expanded', open), o.classList.toggle('expanded', open);
       else if (n >= 10) all('.proposal-hud').forEach(e => e.classList.toggle('expanded', open));
@@ -160,8 +169,8 @@ window.DanSkins = (() => {
     // One difficulty number per skin here: the optional second one stays hidden
     function second() { for (const id of ['danSecondaryMetric', 'danSecondaryMetricGhost', 'danSecDot']) { const e = $(id); if (e) e.style.display = 'none'; } }
     const family = () => {
-      const top = Object.entries(D.sk).sort((p, q) => q[1] - p[1]);
-      return { text: top[1][1] / top[0][1] > .55 ? `${SK[top[0][0]][0]} · ${SK[top[1][0]][0]}` : SK[top[0][0]][0], fam: SK[top[0][0]][1], first: SK[top[0][0]][0] };
+      const y = (window.DAN_CHARTS || {})[`${D.t}|${D.v}`]?.y || '';
+      return { text: y, fam: y.split('/')[0], first: y };
     };
 
     /* Skins 1 to 6 share one painter, as in overlay.js */
@@ -203,7 +212,7 @@ window.DanSkins = (() => {
       const was = parseFloat($('ui-sr-num').textContent) || 0;
       roll('sr', was, D.sr, 800, v => put('ui-sr-num', v.toFixed(2)));
       ['jbar', 'pbar', 'xbar', 'abar'].forEach((k, i) => roll(k, parseFloat($('val-' + k).textContent) || 0, D.j[i], 800, v => { put('val-' + k, v.toFixed(1)); $('fill-' + k).style.width = Math.min(100, v) + '%'; }));
-      put('danMetrics', D.msd.toFixed(2)); put('ui-skillset', D.p.toUpperCase()); put('ui-status', 'READY'); put('msdStatLbl', 'MINACALC MSD'); put('ui-key-mode', 'MANIA 4K');
+      put('danMetrics', D.msd.toFixed(2)); put('ui-skillset', family().text); put('ui-status', 'READY'); put('msdStatLbl', 'MINACALC MSD'); put('ui-key-mode', 'MANIA 4K');
       retitle(`${D.t} [${D.v}]`);
     };
 

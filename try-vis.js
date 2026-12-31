@@ -1,5 +1,5 @@
-/* What the music is doing, read from the sound itself while it plays: bars for its spectrum, and a pulse on its kicks that is as
-   strong as the song is loud at that moment. Nothing here comes from the chart, so a quiet section is quiet on screen too. */
+/* What the music is doing, read from the sound itself while it plays: bars for its spectrum, and its kicks, for the
+   maps whose timing does not say where the beats are. The pulse itself is in try-beat.js. */
 window.DAN.vis = (cv, o) => {
   'use strict';
   const c = cv.getContext('2d'), N = 128, F0 = 30, F1 = 16000, SPLIT = 400, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -46,7 +46,7 @@ window.DAN.vis = (cv, o) => {
       let b = 0; for (const i of BASS) b += shown[i]; b /= BASS.length;
       // As strong as the low end is loud next to the last few seconds of the song
       const s = clamp((e / top) ** .8 * (.55 + .6 * b), 0, 1);
-      if (s > .12) { kick = Math.max(kick, s); if (beat) o.kick?.(s); }
+      if (s > .12 && beat) o.beat.heard(s);
     }
   }
 
@@ -60,8 +60,8 @@ window.DAN.vis = (cv, o) => {
     const [r, g, b] = col, rgba = a => `rgba(${r},${g},${b},${a})`;
     if (beat && kick > .01) {
       const k = kick, f = c.createRadialGradient(W / 2, H, 0, W / 2, H, Math.max(W, H) * .8);
-      f.addColorStop(0, rgba(.34 * k)); f.addColorStop(.55, rgba(.1 * k)); f.addColorStop(1, rgba(0));
-      c.fillStyle = f; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(255,255,255,${.05 * k})`; c.fillRect(0, 0, W, H);
+      f.addColorStop(0, rgba(.3 * k)); f.addColorStop(.55, rgba(.09 * k)); f.addColorStop(1, rgba(0));
+      c.fillStyle = f; c.fillRect(0, 0, W, H);
     }
     if (bars) {
       const n = clamp(Math.floor(W / 9), 24, 220), w = W / n, gap = Math.max(1, w * .34), tall = H * .36, f = c.createLinearGradient(0, H, 0, H - tall);
@@ -82,18 +82,17 @@ window.DAN.vis = (cv, o) => {
     const e = o.ears();
     if (e) { read(e); levels(dt); onset(now, dt); }
     else { const k = Math.exp(-dt / .25); for (let i = 0; i < N; i++) shown[i] *= k; }
-    kick *= Math.exp(-dt / .13);
-    if (o.bg) o.bg.style.transform = beat && kick > .002 ? `scale(${1 + .035 * kick})` : '';
+    kick = beat ? o.beat.step(now) : 0;
     draw();
     let any = kick > .002; if (!any) for (let i = 0; i < N; i++) if (shown[i] > .002) { any = true; break; }
-    if ((bars || beat) && (e || any)) raf = requestAnimationFrame(frame); else { c.clearRect(0, 0, cv.width, cv.height); if (o.bg) o.bg.style.transform = ''; }
+    if ((bars || beat) && (e || any || (beat && o.playing()))) raf = requestAnimationFrame(frame); else c.clearRect(0, 0, cv.width, cv.height);
   }
   const wake = () => { if (!raf && (bars || beat)) { prev = performance.now(); raf = requestAnimationFrame(frame); } };
   new ResizeObserver(() => { size(); if (!raf) draw(); }).observe(cv);
   return {
     wake,
     set bars(v) { bars = v; if (!v && !raf) c.clearRect(0, 0, cv.width, cv.height); wake(); },
-    set beat(v) { beat = v; if (!v) { kick = 0; if (o.bg) o.bg.style.transform = ''; } wake(); },
+    set beat(v) { beat = v; if (!v) { kick = 0; o.beat.stop(); } wake(); },
     set colour(p) { const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); col = v(p.a); low = v(p.b); mid = v(p.w); },
     get kick() { return kick; }
   };

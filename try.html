@@ -11,21 +11,21 @@
   <meta property="og:description" content="Drop osu!mania or Etterna maps, or a whole pack, watch them play and read what the ISOR engine estimates: dan, Sunny star rating and MSD. It runs in your browser and uploads nothing.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dan-overlay.pages.dev/try">
-  <meta property="og:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.0-reeded.jpg">
+  <meta property="og:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.5-reeded.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="DanOverlay 4.0">
+  <meta property="og:image:alt" content="DanOverlay 4.5">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.0-reeded.jpg">
+  <meta name="twitter:image" content="https://dan-overlay.pages.dev/images/ui/preview-4.5-reeded.jpg">
   <meta name="theme-color" content="#050a18">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="images/logo.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=25">
-  <link rel="stylesheet" href="try.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="try.css?v=23">
   <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
@@ -47,7 +47,7 @@
   <main class="wrap lab-w" id="lab">
     <div class="lab-h">
       <h1>Put ISOR to the test</h1>
-      <p class="lead">Drop a map, a mapset or a whole pack, from osu!mania or Etterna. Watch it play and read what ISOR 4.0
+      <p class="lead">Drop a map, a mapset or a whole pack, from osu!mania or Etterna. Watch it play and read what ISOR
         estimates. It is the app's new engine, rewritten from scratch, running in this tab: <b>your files never leave your device</b>.</p>
     </div>
 
@@ -98,6 +98,8 @@
 
       <section class="deck" id="stage" aria-label="Preview and estimated result">
         <img class="deck-bg" id="deck-bg" alt="" hidden>
+        <i class="deck-s" id="deck-s" aria-hidden="true"></i>
+        <i class="deck-l" id="deck-l" aria-hidden="true"></i>
         <div class="scene">
           <canvas class="vis" id="vis" aria-hidden="true"></canvas>
           <div class="sc-l">
@@ -122,10 +124,11 @@
             <div class="read" id="ov">
               <p class="sc-v" id="by">Estimated by ISOR 4.0</p>
               <p class="ov-num" aria-hidden="true"><span id="n1">?</span><span class="ov-dec" id="n2"></span></p>
-              <div class="read-t"><p class="ov-tier" id="tier">Reading</p><img class="ov-let" id="let" src="images/dan/delta.webp" alt="" width="176" height="176" hidden></div>
+              <div class="read-t"><p class="ov-tier" id="tier">Reading</p><span class="let-w" id="let-w"><i></i><i></i><img class="ov-let" id="let" src="images/dan/delta.webp" alt="" width="176" height="176" hidden></span></div>
               <p class="ov-sub"><span class="ticks" id="ticks"><i></i><i></i><i></i><i></i><i></i></span><b id="sub"></b></p>
               <p class="sr" id="live" aria-live="polite"></p>
               <dl class="sc-n4">
+                <div><dt>Type of chart</dt><dd id="d-ty"></dd></div>
                 <div><dt>Benchmark scale</dt><dd id="d-bm"></dd></div>
                 <div><dt>Sunny star rating</dt><dd id="d-sr"></dd></div>
                 <div><dt>MSD (MinaCalc v527)</dt><dd id="d-msd"></dd></div>
@@ -206,14 +209,14 @@
     </section>
 
     <p class="try-e">An estimate by ISOR 4.0, not objective truth. On songs it had never seen it lands within ±0.20 dan
-      on 65.3% of 1,295 maps and misses by more than 1 dan on 1.5%. ISOR reads 4K rice and hybrids: LN and 7K still go to the
-      older engine, as in the app. Etterna charts are converted first, also as in the app. <a href="index.html#honesty">When it misses</a></p>
+      on 65.3% of 1,295 maps and misses by more than 1 dan on 1.5%. ISOR reads rice and hybrids, in 4K and 7K: maps with more
+      than 18% long notes still go to the older engine, as in the app. Etterna charts are converted first, also as in the app. <a href="index.html#honesty">When it misses</a></p>
 
     <div class="try-2 try-k">
       <section>
         <h2>This is a demonstration</h2>
         <p>It runs the estimator and previews your map, nothing else. Live reading while you play osu! or Etterna, the other dan
-          ladders, the fifteen skins and the chart export are in the app: for the whole thing, download it.</p>
+          ladders, the sixteen skins and the chart export are in the app: for the whole thing, download it.</p>
         <a class="btn" href="index.html#download"><span>Download DanOverlay</span></a>
       </section>
       <section>
@@ -223,18 +226,22 @@
       </section>
     </div>
 
-    <p class="try-f">DanOverlay 4.0. Python in the browser by Pyodide; MinaCalc (Etterna) as compiled to WebAssembly in
+    <p class="try-f">DanOverlay 4.5. Python in the browser by Pyodide; MinaCalc (Etterna) as compiled to WebAssembly in
       Leo_Black's osumania_map_analyser; star rating by sunnyxxy.</p>
   </main>
 
   <div class="over" id="over" aria-hidden="true"><i></i><i></i><i></i><i></i><b>Drop it anywhere</b></div>
 
-  <script src="dans.js?v=21" defer></script>
+  <script src="dans.js?v=22" defer></script>
   <script src="backdrop.js?v=20" defer></script>
-  <script src="try-files.js?v=20" defer></script>
-  <script src="try-player.js?v=21" defer></script>
-  <script src="try-vis.js?v=21" defer></script>
-  <script src="try.js?v=25" defer></script>
+  <script src="app/beat/pulse-plan.js?v=1" defer></script>
+  <script src="app/beat/drops.js?v=1" defer></script>
+  <script src="app/beat/beat-grid.js?v=1" defer></script>
+  <script src="try-files.js?v=21" defer></script>
+  <script src="try-player.js?v=22" defer></script>
+  <script src="try-beat.js?v=1" defer></script>
+  <script src="try-vis.js?v=22" defer></script>
+  <script src="try.js?v=26" defer></script>
 </body>
 
 </html>

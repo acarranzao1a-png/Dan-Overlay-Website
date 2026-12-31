@@ -4,10 +4,10 @@
 
   // The release: version, files and sizes live here and nowhere else
   const REL = {
-    version: '4.0.6',
-    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.0.6/',
-    win: { file: 'DanOverlay.4.0.6.exe', size: '44 MB', needs: 'Windows 10 and 11, one .exe' },
-    linux: { file: 'DanOverlay-4.0.6-linux-x64.tar.gz', size: '191 MB', needs: 'x64, glibc 2.38 or newer' },
+    version: '4.5',
+    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5/',
+    win: { file: 'DanOverlay.4.5.exe', size: '44 MB', needs: 'Windows 10 and 11, one .exe' },
+    linux: { file: 'DanOverlay-4.5-linux-x64.tar.gz', size: '191 MB', needs: 'x64, glibc 2.38 or newer' },
   };
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -237,6 +237,7 @@
   const skins = (() => {
     const tabs = $$('#sk [role=tab]'), stage = $('#sk-live'), btn = $('#sk-l'), note = $('#sk-note');
     const NOTE = [
+      'New: a tall card for the side of your playfield, made of the picture of the map itself. Press L: the picture alone, with the dan, complete, or only words.',
       'The one you start with: the note density of the whole map, with you moving through it. In Dan Reform marathons it follows every stage.',
       'The emblem beats with the song, over a visualizer. The song of its map is not here, so its bars follow the notes.',
       'The dan as big as it gets, to fill a stream. One map melts into the next: press “next map”. Its pulse is optional, and on here.',
@@ -254,6 +255,14 @@
       'A grid, a ruler and a barcode. Shutters close while the numbers change.',
     ];
     let view = null, cur = 0, seen = false, data = null;
+    // 7K: six maps of its own (maps-7k.js), in the four skins that are the app's own code
+    const keys = $$('#sk-keys button'), NEW = 4; let k7 = false, k = 3;
+    const seven = () => { const m = window.DAN_MAPS_7K[k], r = m.r.find(x => x[0] === 1); return { k7: true, dp: r[1], tier: Math.floor(r[1]), sub: Math.max(0, SUB.indexOf(r[3])), dan: r[2], t: m.t, a: m.a, m: m.m, v: m.v, y: m.y, bpm: m.bpm, od: m.od, len: m.len * 1000, sr: r[4], rate: 1 }; };
+    const feed = () => { const d = k7 ? seven() : data; if (!d) return; view?.feed(d); $('#sk-map').textContent = `${d.t} ${d.rate}×`; };
+    keys.forEach((b, i) => b.addEventListener('click', () => wake().then(() => {
+      k7 = !!i; keys.forEach(x => x.setAttribute('aria-selected', x === b)); tabs.forEach((t, n) => { t.hidden = k7 && n >= NEW; });
+      if (k7 && cur >= NEW) go(0); feed(); // first a skin that can show it: the others do not know 7K
+    })));
     const label = () => { const l = view.layout(); btn.hidden = view.layouts() < 2; $('span', btn).textContent = `layout: ${l[3].toLowerCase()}`; };
     function go(i, focus) {
       cur = i;
@@ -269,22 +278,21 @@
       t.addEventListener('click', () => go(i));
       t.addEventListener('keydown', e => {
         const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-        if (k) { e.preventDefault(); go((i + k + tabs.length) % tabs.length, true); }
+        const n = k7 ? NEW : tabs.length; if (k) { e.preventDefault(); go((i + k + n) % n, true); }
       });
     });
     const flip = () => { if (!view || !view.cycle()) return false; label(); return true; };
     btn.addEventListener('click', flip);
-    $('#sk-next').addEventListener('click', () => reading.next());
+    $('#sk-next').addEventListener('click', () => { if (k7) { k = (k + 1) % window.DAN_MAPS_7K.length; feed(); } else reading.next(); });
     document.addEventListener('reading', e => {
-      data = e.detail; view?.feed(data);
-      $('#sk-map').textContent = `${data.t} ${data.rate}×`;
+      data = e.detail; if (!k7) feed();
     });
     // Opened a little before it is seen, or in a quiet moment of the last stops of the road, so nobody notices it being opened
     let opened = null; const quiet = f => (window.requestIdleCallback || setTimeout)(f);
-    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=1'), load('skins-live.js?v=22')]);
+    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=2'), load('maps-7k.js?v=1'), load('skins-live.js?v=24')]);
     const wake = () => opened ||= get().then(() => {
       view = window.DanSkins.mount(stage, () => calm.matches);
-      if (data) view.feed(data);
+      feed();
       view.run(seen); go(cur);
     });
     document.addEventListener('beat', e => { if (e.detail === 'window') quiet(get); if (e.detail === 'heavy') quiet(wake); });
@@ -532,6 +540,7 @@
     }
     const group = (sel, kids) => $$(sel).forEach(p => $$(kids, p).forEach((n, k) => { n.classList.add('rv'); n.style.setProperty('--k', Math.min(k, 9)); }));
     group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div');
+    group('.k7', 'li'); $$('.k7 li').forEach((n, k) => n.style.setProperty('--k', k)); group('.k7-n', 'p');
     $$('.grades li').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
     $$('.eng tbody tr, .h2h li, .wo li, .mini li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));

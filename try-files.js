@@ -76,10 +76,14 @@ window.DAN.files = (() => {
       else if (l.includes(':')) h[l.slice(0, l.indexOf(':')).trim()] = l.slice(l.indexOf(':') + 1).trim();
     }
     const bg = ev.find(e => /^(0|Background),/i.test(e)), red = tp.filter(p => p.length < 7 || p[6] === '1');
-    return { h, bg: bg ? (bg.match(/"([^"]+)"/) || [, bg.split(',')[2] || ''])[1] : '', main: main(red.map(p => [+p[0], 60000 / +p[1]]).filter(p => p[1] > 0 && p[1] < 2000), first < 0 ? 0 : +(lines.slice(first).filter(l => l.trim()).at(-1) || '').split(',')[2] || 0), bpm: red.map(p => 60000 / +p[1]).filter(v => v > 0 && v < 2000), rows: first < 0 ? [] : lines.slice(first).filter(l => l.trim()) };
+    return { h, tp, bg: bg ? (bg.match(/"([^"]+)"/) || [, bg.split(',')[2] || ''])[1] : '', main: main(red.map(p => [+p[0], 60000 / +p[1]]).filter(p => p[1] > 0 && p[1] < 2000), first < 0 ? 0 : +(lines.slice(first).filter(l => l.trim()).at(-1) || '').split(',')[2] || 0), bpm: red.map(p => 60000 / +p[1]).filter(v => v > 0 && v < 2000), rows: first < 0 ? [] : lines.slice(first).filter(l => l.trim()) };
   }
   function osuNotes(o) {
     const keys = Math.round(+o.h.CircleSize) || 4, out = [];
+    // What the beat needs: [time, beat length, beats per bar] of each red line, and the loud parts the mapper marked
+    out.grid = o.tp.filter(p => (p.length < 7 || p[6] === '1') && +p[1] > 0).map(p => [+p[0], +p[1], +p[2] || 4]).sort((a, b) => a[0] - b[0]); out.kiai = [];
+    let from = null; for (const p of o.tp.filter(p => p.length > 7).sort((a, b) => a[0] - b[0])) { if (+p[7] & 1) from ??= +p[0]; else if (from !== null) { out.kiai.push([from, +p[0]]); from = null; } }
+    if (from !== null) out.kiai.push([from, 1e9]);
     for (const l of o.rows) {
       const p = l.split(','), k = Math.min(keys - 1, Math.max(0, Math.floor(+p[0] * keys / 512))), hold = +p[3] & 128;
       out.push({ t: +p[2], l: k, e: hold ? +p[5].split(':')[0] : 0, q: 0 });
@@ -109,14 +113,17 @@ window.DAN.files = (() => {
     if (!bpms.length) bpms.push([0, 120]);
     let time = -(parseFloat(of('OFFSET')) || 0), beat0 = 0, bpm = bpms[0][1], bi = 0, si = 0, di = 0;
     const open = [0, 0, 0, 0], out = [];
+    // The beats, for the pulse: from each change of BPM and after each stop, counted from its next whole beat
+    const mark = b => { const k = Math.ceil(b - 1e-6), g = out.grid; if (!(bpm > 0)) return; const t = (time + (k - beat0) * 60 / bpm) * 1000; while (g.length && g.at(-1)[0] >= t - 1) g.pop(); g.push([t, 60000 / bpm, 4]); };
+    out.grid = []; mark(0);
     c.data.split(',').forEach((m, mi) => {
       const rows = m.split(/\r?\n/).map(l => l.replace(/\/\/.*$/, '').trim()).filter(Boolean);
       rows.forEach((row, i) => {
         if (row.length !== 4) return;
         const beat = mi * 4 + i * 4 / rows.length;
-        while (bi + 1 < bpms.length && bpms[bi + 1][0] <= beat) { const [nb, nv] = bpms[++bi]; if (nb > beat0 && bpm > 0) time += (nb - beat0) * 60 / bpm; beat0 = nb; bpm = nv; }
-        while (si < stops.length && stops[si][0] < beat) time += stops[si++][1];
-        while (di < delays.length && delays[di][0] <= beat) time += delays[di++][1];
+        while (bi + 1 < bpms.length && bpms[bi + 1][0] <= beat) { const [nb, nv] = bpms[++bi]; if (nb > beat0 && bpm > 0) time += (nb - beat0) * 60 / bpm; beat0 = nb; bpm = nv; mark(nb); }
+        while (si < stops.length && stops[si][0] < beat) { time += stops[si++][1]; mark(stops[si - 1][0]); }
+        while (di < delays.length && delays[di][0] <= beat) { time += delays[di++][1]; mark(delays[di - 1][0]); }
         const t = Math.round((time + (bpm > 0 ? (beat - beat0) * 60 / bpm : 0)) * 1000), b = Math.round(beat * 48), q = QUANT.findIndex(d => b % d === 0);
         for (let l = 0; l < 4; l++) {
           const s = row[l];

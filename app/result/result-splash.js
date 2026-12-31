@@ -9,7 +9,7 @@
  * failed map and anything under MIN_ACC show the result alone.
  *
  *   const splash = ResultSplash.create(hud)
- *   splash.show({ acc, failed, grade, map, dan, pauses, mod, lazer, id })   grade: { text, color } (Etterna)
+ *   splash.show({ acc, failed, grade, map, dan, pauses, mod, id })   grade: { text, color, judge } (Etterna)
  *     id: which score this is, while the results screen can open another
  *     dan: "ready"; "waiting": still being worked out, the result opens alone and says
  *     so; "none": this map has none
@@ -17,7 +17,7 @@
  *     pauses: how many times the play was paused (Course); left out: not shown
  *     map: { reform, dp, q, title, sub, img | text, look: { a, stops, fx } }
  *   splash.dan({ map, dan, mod })   the dan a result was waiting for (or there is none)
- *   splash.update(acc, id)   the results screen corrected the accuracy
+ *   splash.update(acc, id, even, v2)   the results screen corrected the accuracy
  *   splash.leave()       the player left the results screen
  *   splash.hide()        another play or another map
  */
@@ -61,13 +61,15 @@
     function paint(box, spec) {
       box.style.setProperty("--a", spec.look.a);
       box.style.setProperty("--stops", spec.look.stops);
+      box.style.setProperty("--ar", root.Calc ? root.Calc.shape(spec.img) : 1);
       const kinds = spec.q >= 0 ? L.QUINT[spec.q][2] : [];
-      const e = box.querySelector(".rs-emb");
+      const e = box.querySelector(".rs-emb"), own = root.DanSigns && kinds.length ? root.DanSigns.key(spec.img) : "";
       e.dataset.fx = spec.look.fx || "shine";
       const t = String(spec.text || "?").trim() || "?";
       e.innerHTML = (spec.img ? `<img src="${spec.img}" alt="">`
         : `<span class="rs-etxt" data-len="${Math.min(6, Array.from(t).length)}"><span class="o">${esc(t)}</span><span class="f">${esc(t)}</span></span>`) +
-        (kinds.length ? `<span class="rs-marks">${kinds.map((k) => `<i class="${k}"></i>`).join("")}</span>` : "");
+        (own ? root.DanSigns.html(kinds) : kinds.length ? `<span class="rs-marks">${kinds.map((k) => `<i class="${k}"></i>`).join("")}</span>` : "");
+      if (own) root.DanSigns.start(e, own);               // (a skin with the signs of each dan)
       const dan = box.querySelector(".rs-dan");
       dan.textContent = spec.title || "";
       dan.dataset.len = Array.from(spec.title || "").length > 9 ? "l" : "";
@@ -103,23 +105,33 @@
           { duration: 760 + Math.random() * 260, easing: "ease-out", fill: "both" });
       }
     }
-    // osu!lazer cuts the decimals, osu!stable rounds them
-    const writeAcc = (v) => { accEl.innerHTML = `${(cur && cur.lazer ? Math.floor(v * 100 + 1e-6) / 100 : v).toFixed(2)}<small>%</small>`; };
+    // on screen: the game's accuracy, or osu!stable's if Settings > Accuracy says so.  The word
+    // goes by stable's; if the one on screen would say another word, stable's is told under it
+    const seen = (r) => (document.documentElement.dataset.accFrom === "stable" && !r.grade && r.even ? r.even : r.acc);
+    const counts = (r) => L.goesBy({ v1: worth(r), v2: r.v2 });
+    const told = (r) => {
+      const t = r && !r.grade && !r.failed && r.even && r.acc > 0 ? L.why({ v1: worth(r), v2: r.v2 }, Number(seen(r).toFixed(2))) : "";
+      return t && `<span class="rs-v1">${t}</span>`;
+    };
+    const writeAcc = (v) => { accEl.innerHTML = `${v.toFixed(2)}<small>%${cur && cur.grade && cur.grade.judge ? ` · J${cur.grade.judge}` : ""}</small>${told(cur)}`; };
     function countAcc(to, id) {
       if (!canAnimateNow()) { writeAcc(to); return; }
       const t0 = performance.now(), from = Math.max(0, to - 12);
       const tick = (t) => {
         if (id !== run) return;
         const f = Math.min(1, Math.max(0, (t - t0) / 900));
-        writeAcc(from + (cur.acc - from) * (1 - Math.pow(1 - f, 3)));
+        writeAcc(from + (seen(cur) - from) * (1 - Math.pow(1 - f, 3)));
         if (f < 1) requestAnimationFrame(tick);
       };
       writeAcc(from);
       requestAnimationFrame(tick);
     }
     const perf = () => document.documentElement.dataset.resultPerf !== "off";      // Settings > Estimated Performance
-    const levelOf = (r) => (perf() && r.map && r.map.reform && r.map.dp > 0 && !r.failed && !r.grade && r.acc >= MIN_ACC ? L.playedAt(r.map.dp, r.acc) : null);
-    const tierOf = (r) => (r.failed ? [0, "FAILED", "fail", 0] : r.grade ? [0, r.grade.text, "grade", 1] : TIERS.find((t) => r.acc >= t[0]));
+    // (r.even: the same hits as ScoreV1 reads them; the percentage of Etterna is stricter, and
+    // osu!lazer's and ScoreV2's some tenths lower)
+    const worth = (r) => r.even || (r.grade ? 0 : r.acc);
+    const levelOf = (r) => (perf() && r.map && r.map.reform && r.map.dp > 0 && !r.failed && worth(r) >= MIN_ACC ? L.playedAt(r.map.dp, worth(r)) : null);
+    const tierOf = (r) => (r.failed ? [0, "FAILED", "fail", 0] : r.grade ? [0, r.grade.text, "grade", 1] : TIERS[4 - L.tierAt(counts(r))]);
     function writeWord(r) {
       const t = tierOf(r);
       el.dataset.tier = t[2];
@@ -156,7 +168,7 @@
         flash.animate([{ opacity: 0 }, { opacity: 0.35 + 0.2 * t[3], offset: 0.3 }, { opacity: 0 }], { duration: 1100, delay: 320, easing: "ease-out" });
       }
       later(() => burst(t[3]), 420);
-      if (r.acc > 0) countAcc(r.acc, id);
+      if (r.acc > 0) countAcc(seen(r), id);
       if (known) land(mapEl, false);
       if (lv) travel(r, lv, id);
       hideIn(!known && perf() && r.dan === "waiting" ? WAIT_MS : HOLD_MS);
@@ -169,6 +181,7 @@
       const from = word.getBoundingClientRect();
       Object.assign(cur, { map: d.map, dan: d.dan, mod: d.mod });
       const known = hasMap(cur), lv = levelOf(cur);
+      if (!cur.failed && !cur.grade) { writeWord(cur); if (performance.now() - shownAt > 1000) writeAcc(seen(cur)); }      // an LN map asks for more
       note(known ? "" : "none");
       hideIn(leaving === run ? LEAVE_MS : HOLD_MS);              // from now: this is what was waited for
       if (!known) return;
@@ -204,20 +217,35 @@
       later(end, 900 + steps * 130);
     }
 
-    function update(acc, id) {
+    function update(acc, id, even, v2) {
       if (cur && id && cur.id && id !== cur.id) { hide(); return; }        // another score was opened: it brings its own
       if (cur && id) cur.id = id;
-      if (!cur || !(acc > 0) || Math.abs(acc - cur.acc) < 0.005 || cur.failed || cur.grade) return;
+      if (!cur || !(acc > 0) || cur.failed || cur.grade) return;
+      const news = even > 0 && Math.abs(even - (cur.even || 0)) >= 0.005;
+      if (even > 0) { cur.even = even; cur.v2 = v2 || 0; }
+      if (!news && Math.abs(acc - cur.acc) < 0.005) return;
       const late = performance.now() - shownAt > 1000, had = !you.hidden;
       cur.acc = acc;
       writeWord(cur);
       accEl.hidden = false;
-      if (late) writeAcc(acc);
+      if (late) writeAcc(seen(cur));
       const lv = levelOf(cur);
       you.hidden = !lv;
       el.classList.toggle("solo", !lv);
       if (lv && !had) travel(cur, lv, run);
       else if (lv && !you.classList.contains("moving")) paint(you, reform(lv.i, lv.q));
+    }
+    // Etterna: the judge was changed on the results screen
+    function regrade(r) {
+      if (!cur || !cur.grade || cur.failed) return false;        // nothing of it is on screen
+      if (r.acc === cur.acc && r.grade.text === cur.grade.text && r.grade.judge === cur.grade.judge && r.even === cur.even) return true;
+      Object.assign(cur, r);
+      writeWord(cur);
+      accEl.hidden = false;
+      if (performance.now() - shownAt > 1000) { writeAcc(r.acc); hideIn(HOLD_MS); }
+      const lv = levelOf(cur);                                   // its hits came a moment after it
+      if (lv && you.hidden) { you.hidden = false; el.classList.remove("solo"); travel(cur, lv, run); }
+      return true;
     }
     function hide() {
       timers.forEach(clearTimeout);
@@ -235,7 +263,7 @@
       leaving = run;
       hideIn(Math.max(0, shownAt + LEAVE_MS - performance.now()));
     }
-    return { show, dan, update, leave, hide };
+    return { show, dan, update, regrade, leave, hide };
   }
   // tosu and the bridges send the accuracy as 0-1 or as 0-100
   const percent = (a) => { const v = Number(a); return Number.isFinite(v) && v > 0 ? (v <= 1 ? v * 100 : Math.min(100, v)) : 0; };

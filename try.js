@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
-  const { T, SUB, pal, danPal, tierOf, subOf, nameOf, files: F } = window.DAN;
+  const { T, SUB, pal, danPal, danPal7, pal7, seven, tierOf, subOf, nameOf, files: F } = window.DAN;
   const PY = 'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/';
   const RATES = Array.from({ length: 17 }, (_, i) => Math.round((.7 + i * .05) * 100) / 100);
   const SKILLS = [['stream', 'Stream'], ['jumpstream', 'Jumpstream'], ['handstream', 'Handstream'], ['stamina', 'Stamina'], ['jackspeed', 'Jackspeed'], ['chordjack', 'Chordjack'], ['technical', 'Technical']];
@@ -38,7 +38,7 @@
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=22');
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=23');
       const E = window.ISOR_ENGINE, zip = await engine(E);
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
@@ -257,12 +257,13 @@
     density(notes);
     $('#big').hidden = $('#pp').disabled = !notes.length; $('#big').hidden = !notes.length;
     if (!notes.length) { play.clear(); $('#now').textContent = $('#dur').textContent = '0:00'; return; }
-    play.load(notes, m, blob, go, hs); ways(); strain();
+    song.open(notes); play.load(notes, m, blob, go, hs); ways(); strain();
   }
 
   /* ---------- The preview ---------- */
   let started = false, bars = [], peak = 1, colour = pal(0), beat = false, curve = null;
-  const vis = window.DAN.vis($('#vis'), { ears: () => play.ears, bg: $('#deck-bg'), kick: s => { if (!calm.matches) back.pulse(.02 + .035 * s); } });
+  const song = window.DAN.beat({ art: $('#deck-bg'), scrim: $('#deck-s'), light: $('#deck-l'), emblem: $('#let-w'), word: $('#tier'), onHit: s => { if (!calm.matches) back.pulse(.025 + .035 * s); } });
+  const vis = window.DAN.vis($('#vis'), { ears: () => play.ears, beat: song, playing: () => play.playing });
   const text = (id, t) => { const n = $(id); if (n.textContent !== t) n.textContent = t; };
   const play = window.DAN.player($('#field'), {
     state(s) {
@@ -280,8 +281,8 @@
       paint(k); strain(t);
       if (cur?.len && L.length) { const i0 = near(L, t - 500), i1 = near(L, t + 500); text('#cap', `${(cur.heads / cur.len * rate).toFixed(1)} notes per second on average, ${Math.round((i1 - i0) * rate)} now`); }
     },
-    // Without music to listen to, the beat comes from the notes
-    hit(n) { if (beat && !play.music) back.pulse(.012 + .016 * n); },
+    hit() { },
+    song: (buf, lag) => song.song(buf, lag), clock: (t, r, on) => song.clock(t, r, on),
     span(end) { density(play.notes, end); },
     own() { const o = $('#hs-k option[value="map"]'); o.disabled = !play.own; o.textContent = play.own ? "The map's own" : "The map's own (none here)"; }
   });
@@ -312,15 +313,15 @@
 
   /* ---------- The reading ---------- */
   function tint(t) {
-    const p = pal(t), s = document.body.style;
+    const p = typeof t === 'object' ? t : pal(t), s = document.body.style;
     s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--wine', p.w); s.setProperty('--cy', p.c); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
     document.documentElement.style.backgroundColor = p.base; $('meta[name="theme-color"]').content = p.base;
     if (colour !== p) { colour = p; document.dispatchEvent(new CustomEvent('tint', { detail: p })); }
     play.colour = p; vis.colour = p; strain();
   }
   function blank(n, tier) {
-    $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').style.removeProperty('--tc'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
-    $('#ticks').querySelectorAll('i').forEach(i => i.classList.remove('f')); for (const k of ['bm', 'sr', 'msd']) $('#d-' + k).textContent = '–';
+    $('#n1').textContent = n; $('#n2').textContent = ''; $('#tier').textContent = tier; $('#tier').parentElement.style.removeProperty('--tc'); $('#sub').textContent = ''; $('#let').hidden = true; $('#warn').hidden = true;
+    $('#ticks').querySelectorAll('i').forEach(i => i.classList.remove('f')); for (const k of ['ty', 'bm', 'sr', 'msd']) $('#d-' + k).textContent = '–';
   }
   let shown = null;
   const average = () => { $('#cap').textContent = cur?.len ? `${(cur.heads / cur.len * rate).toFixed(1)} notes per second on average` : ''; };
@@ -334,25 +335,27 @@
     }
     shown = m; $('#more').hidden = !!o.error;
     if (o.error) { blank('–', 'Not read'); $('#warn').hidden = false; $('#warn').textContent = $('#live').textContent = WHY[o.error] || 'The engine could not read this map.'; tint(0); return; }
-    const t = tierOf(o.dp), s = o.sub ? Math.max(0, SUB.indexOf(o.sub)) : subOf(o.dp), name = o.name || nameOf(t), reform = !o.name, [i, d] = o.dp.toFixed(2).split('.');
+    const t = tierOf(o.dp), s = o.sub ? Math.max(0, SUB.indexOf(o.sub)) : subOf(o.dp), name = o.name || nameOf(t), reform = !o.name, k7 = m.keys === 7, [i, d] = o.dp.toFixed(2).split('.');
     $('#n1').textContent = i; $('#n2').textContent = '.' + d;
-    $('#tier').textContent = name; $('#tier').style.setProperty('--tc', danPal(reform ? t : 0).a); $('#sub').textContent = SUB[s];
+    $('#tier').textContent = name; $('#tier').parentElement.style.setProperty('--tc', (k7 ? danPal7(o.dp) : danPal(reform ? t : 0)).a); $('#sub').textContent = SUB[s];
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
-    $('#let').hidden = t < 11 || !reform; if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
+    $('#let').hidden = !k7 && (t < 11 || !reform); if (k7) $('#let').src = `app/images/7k/k7-${seven(o.dp)}.webp`; else if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
     $('#live').textContent = `${m.title} ${rate}×: ${o.dp.toFixed(2)}, ${name} ${SUB[s]}`;
-    const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy; $('#by').textContent = legacy ? 'Estimated by the older engine' : 'Estimated by ISOR 4.0';
-    if (legacy) w.textContent = m.keys === 7 ? 'Read by the older engine: ISOR does not cover 7K.' : 'Read by the older engine: ISOR covers 4K rice and hybrids, and more than 18% of this map is LN.';
-    $('#d-bm').textContent = legacy && m.keys !== 4 ? '–' : (o.dp - .5).toFixed(2);
-    $('#d-sr').textContent = (o.sr || 0).toFixed(2) + '★'; $('#d-msd').textContent = o.msd && o.msd.overall && m.keys === 4 ? o.msd.overall.toFixed(2) : '–';
+    const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy; $('#by').textContent = legacy ? 'Estimated by the older engine' : k7 ? 'Estimated by ISOR 7K' : 'Estimated by ISOR 4.0';
+    if (legacy) w.textContent = 'Read by the older engine: ISOR covers rice and hybrids, and more than 18% of this map is LN.';
+    $('#d-bm').textContent = m.keys !== 4 ? '–' : (o.dp - .5).toFixed(2);
+    $('#d-ty').textContent = o.type || '–'; $('#d-sr').textContent = (o.sr || 0).toFixed(2) + '★'; $('#d-msd').textContent = o.msd && o.msd.overall && m.keys === 4 ? o.msd.overall.toFixed(2) : '–';
+    // only the rows that have something to say
+    for (const [k, on] of [['ty', o.type && !legacy], ['bm', m.keys === 4], ['msd', m.keys === 4]]) $('#d-' + k).parentElement.style.display = on ? '' : 'none';
     const top = m.keys !== 4 ? 0 : Math.max(...SKILLS.map(([k]) => o.msd?.[k] || 0));
     $('#skill').hidden = !top; $('#cap-m').textContent = top ? `${SKILLS.find(([k]) => (o.msd[k] || 0) === top)[1]} on top, ${o.msd.overall.toFixed(2)} overall` : '';
     $('#msd').replaceChildren(...SKILLS.map(([k, label]) => { const v = o.msd?.[k] || 0, li = el('li', v === top ? 'top1' : ''); li.style.setProperty('--v', Math.min(v, 45)); li.append(el('span', '', label), el('i'), el('b', '', v.toFixed(2))); return li; }));
     const g = o.gv?.length > 3 ? o.gv : o.g || []; $('.try-c').hidden = g.length < 4;
     if (g.length > 3) { curve = o; strain(); average(); }
     ov.classList.remove('tear'); void ov.offsetWidth; $('#tier').dataset.t = name; if (t > 14) ov.classList.add('tear');
-    tint(t);
+    tint(k7 ? pal7(o.dp) : t);
   }
-  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(o && !o.error ? tierOf(o.dp) : 0); paint(play.end ? play.time / play.end : 0); strain(); });
+  document.addEventListener('palette', () => { const o = cur && cur.r[rate]; tint(!o || o.error ? 0 : cur.keys === 7 ? pal7(o.dp) : tierOf(o.dp)); paint(play.end ? play.time / play.end : 0); strain(); });
 
   /* ---------- Rate ---------- */
   const input = $('#rate-in');

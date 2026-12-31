@@ -139,6 +139,7 @@ window.DAN.player = (cv, on) => {
     const buf = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await blob.arrayBuffer());
     if (me !== token) return blob;
     const k = await align(buf.getChannelData(0), 44100, notes, lag); if (me === token) lag = k;
+    on.song?.(buf, lag);
     const n = buf.length, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, parts = [], head = new DataView(new ArrayBuffer(44));
     const s = (o, x) => [...x].forEach((ch, i) => head.setUint8(o + i, ch.charCodeAt(0)));
     s(0, 'RIFF'); head.setUint32(4, 36 + n * 4, true); s(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 2, true); head.setUint32(24, 44100, true); head.setUint32(28, 176400, true); head.setUint16(32, 4, true); head.setUint16(34, 16, true); s(36, 'data'); head.setUint32(40, n * 4, true);
@@ -187,7 +188,7 @@ window.DAN.player = (cv, on) => {
     hush(); clearInterval(hsTimer); hsTimer = setInterval(schedule, 25);
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
   }
-  function pause() { if (!playing) return; playing = false; snd.pause(); clearInterval(hsTimer); hush(); on.state('pause'); if (!raf) draw(performance.now()); }
+  function pause() { if (!playing) return; playing = false; snd.pause(); on.clock?.(t, rate, false); clearInterval(hsTimer); hush(); on.state('pause'); if (!raf) draw(performance.now()); }
   function step(now) {
     raf = 0;
     if (!playing) { if (shown) draw(now); return; }
@@ -203,6 +204,7 @@ window.DAN.player = (cv, on) => {
     if (chord) on.hit(chord);
     schedule();
     if (t >= end) { pause(); t = end; }
+    on.clock?.(t, rate, playing);
     on.time(t, end);
     if (shown) draw(now);
   }
