@@ -18,9 +18,9 @@ window.DanSkins = (() => {
     '0th Dan': ['142,147,156', '195,200,209'], '1st Dan': ['127,154,184', '180,203,228'], '2nd Dan': ['95,159,202', '157,210,242'], '3rd Dan': ['72,169,184', '143,224,234'],
     '4th Dan': ['79,176,138', '148,230,196'], '5th Dan': ['95,178,90', '165,232,157'], '6th Dan': ['148,184,63', '211,238,133'], '7th Dan': ['211,178,58', '255,229,136'],
     '8th Dan': ['221,143,53', '255,198,135'], '9th Dan': ['220,100,64', '255,171,143'], '10th Dan': ['207,63,76', '255,150,160'], Gamma: ['111,99,220', '184,176,255'],
-    Azimuth: ['154,79,208', '219,169,255'], Zenith: ['197,70,168', '255,159,228'], Stellium: ['127,178,255', '229,139,255', '255,141,122'], 'Beyond Stellium': ['127,178,255', '229,139,255', '255,141,122'],
+    Azimuth: ['154,79,208', '219,169,255'], Zenith: ['197,70,168', '255,159,228'], Aphelion: ['184,188,193', '242,244,245'], Stellium: ['127,178,255', '229,139,255', '255,141,122'], 'Beyond Stellium': ['127,178,255', '229,139,255', '255,141,122'], Aeternium: ['143,111,255', '204,148,255', '200,192,255'],
   };
-  const medal = dan => `../images/7k/k7-${dan.includes('Dan') ? parseInt(dan) : 11 + ['Gamma', 'Azimuth', 'Zenith', 'Stellium'].findIndex(n => dan.includes(n))}.webp`;
+  const medal = dan => `../images/7k/k7-${dan.includes('Dan') ? parseInt(dan) : 11 + ['Gamma', 'Azimuth', 'Zenith', 'Aphelion', 'Stellium', 'Aeternium'].findIndex(n => dan.includes(n))}.webp`;
   const APP = [
     { n: 16, name: 'Kaleido', src: 'app/ui-16/index.html', L: [['full', 255, 480, 'Complete'], ['dan', 255, 417, 'With the dan'], ['icon', 255, 315, 'Only the picture'], ['words', 255, 204, 'Only words']] },
     { n: 14, name: 'Course', src: 'app/ui-14/index.html', L: [['expanded', 572, 320, 'Expanded'], ['collapsed', 572, 188, 'Compact']] },

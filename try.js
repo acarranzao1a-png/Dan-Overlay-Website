@@ -38,7 +38,7 @@
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=23');
+      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=24');
       const E = window.ISOR_ENGINE, zip = await engine(E);
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
@@ -339,7 +339,7 @@
     $('#n1').textContent = i; $('#n2').textContent = '.' + d;
     $('#tier').textContent = name; $('#tier').parentElement.style.setProperty('--tc', (k7 ? danPal7(o.dp) : danPal(reform ? t : 0)).a); $('#sub').textContent = SUB[s];
     $('#ticks').querySelectorAll('i').forEach((e, k) => { e.style.setProperty('--k', k); e.classList.toggle('f', k <= s); });
-    $('#let').hidden = !k7 && (t < 11 || !reform); if (k7) $('#let').src = `app/images/7k/k7-${seven(o.dp)}.webp`; else if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
+    $('#let').hidden = !k7 && (t < 11 || !reform); if (k7) $('#let').src = `app/images/7k/k7-${seven(o.dp) > 13 ? 15 : seven(o.dp)}.webp`; else if (t > 10 && reform) $('#let').src = `images/dan/${T[t].n.toLowerCase()}.webp`;
     $('#live').textContent = `${m.title} ${rate}×: ${o.dp.toFixed(2)}, ${name} ${SUB[s]}`;
     const legacy = o.engine !== 'isor', w = $('#warn'); w.hidden = !legacy; $('#by').textContent = legacy ? 'Estimated by the older engine' : k7 ? 'Estimated by ISOR 7K' : 'Estimated by ISOR 4.0';
     if (legacy) w.textContent = 'Read by the older engine: ISOR covers rice and hybrids, and more than 18% of this map is LN.';

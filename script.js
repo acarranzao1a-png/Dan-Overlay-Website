@@ -4,10 +4,10 @@
 
   // The release: version, files and sizes live here and nowhere else
   const REL = {
-    version: '4.5',
-    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5/',
-    win: { file: 'DanOverlay.4.5.exe', size: '44 MB', needs: 'Windows 10 and 11, one .exe' },
-    linux: { file: 'DanOverlay-4.5-linux-x64.tar.gz', size: '191 MB', needs: 'x64, glibc 2.38 or newer' },
+    version: '4.5.1',
+    base: 'https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5.1/',
+    win: { file: 'DanOverlay.4.5.1.exe', size: '44 MB', needs: 'Windows 10 and 11, one .exe' },
+    linux: { file: 'DanOverlay-4.5.1-linux-x64.tar.gz', size: '191 MB', needs: 'x64, glibc 2.38 or newer' },
   };
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -289,7 +289,7 @@
     });
     // Opened a little before it is seen, or in a quiet moment of the last stops of the road, so nobody notices it being opened
     let opened = null; const quiet = f => (window.requestIdleCallback || setTimeout)(f);
-    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=2'), load('maps-7k.js?v=1'), load('skins-live.js?v=24')]);
+    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=2'), load('maps-7k.js?v=2'), load('skins-live.js?v=25')]);
     const wake = () => opened ||= get().then(() => {
       view = window.DanSkins.mount(stage, () => calm.matches);
       feed();
@@ -540,7 +540,7 @@
     }
     const group = (sel, kids) => $$(sel).forEach(p => $$(kids, p).forEach((n, k) => { n.classList.add('rv'); n.style.setProperty('--k', Math.min(k, 9)); }));
     group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div');
-    group('.k7', 'li'); $$('.k7 li').forEach((n, k) => n.style.setProperty('--k', k)); group('.k7-n', 'p');
+    group('.k7', 'li'); $$('.k7 li').forEach((n, k) => n.style.setProperty('--k', k)); group('.k7-n', 'p'); $$('.k7-new').forEach(n => n.classList.add('rv'));
     $$('.grades li').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
     $$('.eng tbody tr, .h2h li, .wo li, .mini li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
