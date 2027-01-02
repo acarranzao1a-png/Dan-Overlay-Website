@@ -26,10 +26,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- It does not hold the page back: launch.js waits for it behind the entrance -->
   <link rel="stylesheet" id="ff" media="print" onload="this.media='all';this.dataset.ok=1;dispatchEvent(new Event('ff'))"
-    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap"></noscript>
-  <link rel="stylesheet" href="styles.css?v=28">
-  <link rel="stylesheet" href="launch.css?v=12">
+    href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap"></noscript>
+  <link rel="preload" href="fonts/dan-cut.woff2?v=2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=30">
+  <link rel="stylesheet" href="css/launch.css?v=13">
   <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('palette')==='dan')document.documentElement.classList.add('by-dan')}catch{}</script>
 </head>
 
@@ -39,27 +40,20 @@
   <div class="song tint" aria-hidden="true"></div>
 
   <!-- While the graphics card gets everything ready. Gone in a moment, and only with JavaScript -->
-  <div class="boot" id="boot" aria-hidden="true"><svg viewBox="50 50 156 156"><path d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180ZM202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76ZM123 105.8Q128 100.8 133 105.8L150.2 123Q155.2 128 150.2 133L133 150.2Q128 155.2 123 150.2L105.8 133Q100.8 128 105.8 123Z"/></svg><i class="tk" id="boot-n"></i></div>
+  <div class="boot" id="boot" aria-hidden="true"><svg viewBox="50 50 156 156"><path d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180ZM202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76ZM123 105.8Q128 100.8 133 105.8L150.2 123Q155.2 128 150.2 133L133 150.2Q128 155.2 123 150.2L105.8 133Q100.8 128 105.8 123Z"/></svg><i id="boot-n"></i></div>
+
 
   <!-- Header -->
   <header class="top tint" id="top">
-    <a class="mark" href="#top" aria-label="DanOverlay, back to top">
-      <svg viewBox="50 50 156 156" aria-hidden="true">
-        <path d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180ZM202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76ZM123 105.8Q128 100.8 133 105.8L150.2 123Q155.2 128 150.2 133L133 150.2Q128 155.2 123 150.2L105.8 133Q100.8 128 105.8 123Z" />
-      </svg>
-      <span>DanOverlay</span>
-    </a>
+    <a class="mark" href="#top" aria-label="DanOverlay, back to top"><svg viewBox="50 50 156 156" aria-hidden="true"><path d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180ZM202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76ZM123 105.8Q128 100.8 133 105.8L150.2 123Q155.2 128 150.2 133L133 150.2Q128 155.2 123 150.2L105.8 133Q100.8 128 105.8 123Z"/></svg><span>DanOverlay</span></a>
     <nav class="nav" aria-label="Sections">
-      <a href="#gallery">Skins<i class="tk"></i></a>
-      <a href="#seven">7K<i class="tk"></i></a>
-      <a href="#benchmarks">Benchmark<i class="tk"></i></a>
-      <a href="#setup">Setup<i class="tk"></i></a>
-      <a href="#how-it-works">The scale<i class="tk"></i></a>
-      <a href="#changelog">Changelog<i class="tk"></i></a>
+      <a href="#gallery">Skins</a>
+      <a href="#test">Test a map</a>
+      <a href="#benchmarks">Accuracy</a>
+      <a href="#seven">7K</a>
+      <a href="#setup">Setup</a>
+      <a href="#changelog">Changelog</a>
     </nav>
-    <a class="top-gh top-t" href="try.html" target="_blank">Test ISOR</a>
-    <a class="top-gh" href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">GitHub</a>
-    <div class="pal" role="group" aria-label="Colors"><button type="button" aria-pressed="true"><span>Main</span></button><button type="button" aria-pressed="false"><span>Dan</span></button></div>
     <div class="snd-w"><button type="button" class="snd" id="snd" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sp" d="M3.5 9.2v5.6h3.6l5 4.3V4.9l-5 4.3z"/><path class="wv" d="M15.4 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="m15.6 9.4 5.2 5.2m0-5.2-5.2 5.2"/></svg><span id="snd-t">Play music</span><b aria-hidden="true"><i></i><i></i><i></i><i></i></b></button><p class="snd-n" id="snd-n" role="status"></p></div>
     <a class="btn btn-s hot-s" href="#download"><span>Download</span></a>
   </header>
@@ -77,7 +71,6 @@
         </div>
         <ul class="ob-c" id="chat"><li class="h">Chat</li><li><b>viewer_1</b> what dan is this map</li><li><b>viewer_2</b> yeah what dan</li><li><b>viewer_3</b> top left lol</li><li><b>viewer_1</b> oh. Gamma Mid</li><li><b>viewer_4</b> nobody has to ask anymore</li></ul>
       </div>
-      <div class="gw fly" id="gw" aria-hidden="true"><p>osu!</p></div>
       <div class="gv" aria-hidden="true">
         <p class="gv-s" id="gv-s"><b id="gv-n">0000000</b><span id="gv-a">100.00%</span></p>
         <p class="gv-c" id="gv-c"><b id="gv-k"></b><span id="gv-j"></span></p>
@@ -91,31 +84,35 @@
       </div>
 
       <div class="bt bt-title on" data-n="title" data-next="Scroll to play">
-        <div class="tx">
-          <h1 class="pz" id="h1" aria-label="DanOverlay 4.5"><span>Dan</span><span>Overlay</span> <em>4.5</em></h1>
-          <p class="pz" style="--i:1">It reads the map you pick in osu!mania or Etterna and puts its dan on screen. Now 7K too, on the new engine.</p>
-          <a class="now pz" style="--i:2" href="#download"><span>Skip to the download</span></a>
+        <div class="col">
+          <h1 id="h1" aria-label="DanOverlay"><span aria-hidden="true"><i style="--d:0">D</i><i style="--d:5">a</i><i style="--d:2">n</i></span><span aria-hidden="true"><i class="o" style="--d:3"><svg viewBox="54 54 148 148"><path d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180ZM202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76Z"/><path class="dm" d="M123 105.8Q128 100.8 133 105.8L150.2 123Q155.2 128 150.2 133L133 150.2Q128 155.2 123 150.2L105.8 133Q100.8 128 105.8 123Z"/></svg></i><i style="--d:7">v</i><i style="--d:1">e</i><i style="--d:6">r</i><i style="--d:4">l</i><i style="--d:9">a</i><i style="--d:8">y</i></span></h1>
+          <div class="hi">
+            <p class="hi-t">Pick a map. <br>It tells you the dan.</p>
+            <p class="hi-p">For osu!mania and Etterna, in 4K and 7K. Inside the game, on your stream or in its own window.</p>
+            <div class="hi-d" id="hi-d">
+              <a class="btn" data-dl="win" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5.1/DanOverlay.4.5.1.exe"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 5.3 10.7 4.1v7.4H2.5zM12 3.9l9.5-1.4v9H12zM2.5 12.7h8.2v7.4l-8.2-1.2zM12 12.7h9.5v8.9L12 20.3z"/></svg><span>Download for Windows</span></a>
+              <a class="btn btn-g" data-dl="linux" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5.1/DanOverlay-4.5.1-linux-x64.tar.gz"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1.5c-2.7 0-4.3 2-4.3 4.8 0 2.3-.3 3.5-1.7 5.6-1.4 2.1-2.2 3.8-2.2 5.7 0 .5 0 .9.2 1.3L2.6 21c-.3.6.1 1.2.8 1.2h5.4c.6 0 1-.3 1.2-.8a9 9 0 0 0 4 0c.2.5.6.8 1.2.8h5.4c.7 0 1.1-.6.8-1.2L20 18.900c.1-.4.2-.8.2-1.3 0-1.900-.8-3.600-2.2-5.7-1.400-2.100-1.700-3.300-1.700-5.600 0-2.800-1.600-4.800-4.300-4.800ZM10.200 4.900a.95.95 0 1 1 0 1.900.95.95 0 0 1 0-1.900Zm3.600 0a.95.95 0 1 1 0 1.900.95.95 0 0 1 0-1.900ZM12 7.300l1.700.9L12 9.500l-1.700-1.300ZM12 11c2.400 1.900 4.100 4.300 4.100 6.300 0 1.900-1.600 2.700-4.100 2.700s-4.100-.8-4.100-2.700c0-2 1.700-4.400 4.100-6.300Z"/></svg><span>Linux</span></a>
+            </div>
+            <button type="button" class="btn send" data-send hidden><span>Send the link to your PC</span></button>
+            <p class="hi-s">Version 4.5.1, free and open source. <a href="#setup">How to set it up</a></p>
+          </div>
+        </div>
+        <div class="lv" id="ho">
+          <div class="lv-v" id="ho-v" aria-hidden="true"><img class="ph" src="images/launch/first.webp" alt="" width="860" height="482" loading="lazy"><div id="ho-s"></div></div>
+          <div class="lv-c">
+            <div class="keys-n" data-keys role="group" aria-label="Keys"><button type="button" aria-pressed="true">4K</button><button type="button" aria-pressed="false">7K</button></div>
+            <p id="ho-m"></p>
+            <button type="button" class="next" id="ho-n">Another map</button>
+          </div>
         </div>
       </div>
 
-      <div class="bt bt-isor" data-n="isor" data-next="How does it work?">
-        <div class="tx">
-          <h2 class="isor" aria-label="ISOR"><span style="--l:0">I</span><span style="--l:1">S</span><span style="--l:2">O</span><span style="--l:3">R</span></h2>
-          <p class="pz big" style="--i:4">Rewritten from scratch.</p>
-          <p class="pz" style="--i:5">ISOR is the part that reads your map and decides its dan. In 4.5 it reads 7K too.</p>
+      <div class="bt bt-dan" data-n="dan" data-next="So, how does it know?">
+        <div class="tx pz"><h2>What dan is this map?</h2></div>
+        <div class="pick pz" style="--i:1">
+          <div class="keys-n" data-keys role="group" aria-label="Keys"><button type="button" aria-pressed="true">4K</button><button type="button" aria-pressed="false">7K</button></div>
+          <p id="pick-p">Pick another map below, or move the rate. The dan moves with it.</p>
         </div>
-      </div>
-
-      <div class="bt" data-n="plays" data-next="See it read a map">
-        <div class="tx">
-          <h2 class="pz">It plays the map <br>to know its dan.</h2>
-          <p class="pz" style="--i:1">Finger by finger. It gets tired, and it rests in the breaks. No MinaCalc, no borrowed star rating.</p>
-        </div>
-      </div>
-
-      <div class="bt bt-dan" data-n="dan" data-next="Now, where you see it">
-        <div class="tx"><h2 class="pz">What dan is this map?</h2></div>
-        <p class="pick pz" style="--i:1">Pick another map below, or move the rate. The dan moves with it.</p>
       <div class="stage pz" style="--i:1" id="stage">
         <div class="ov hud" id="ov">
           <div class="tape" aria-hidden="true"><ol id="tape"></ol></div>
@@ -159,6 +156,14 @@
     </div>
       </div>
 
+      <div class="bt bt-isor" data-n="isor" data-next="Now, where you see it">
+        <div class="tx">
+          <h2 class="isor" aria-label="ISOR"><span style="--l:0">I</span><span style="--l:1">S</span><span style="--l:2">O</span><span style="--l:3">R</span></h2>
+          <p class="pz big" style="--i:4">It plays the map to know its dan.</p>
+          <p class="pz" style="--i:5">ISOR is the engine, written from scratch. It goes finger by finger: it gets tired, and it rests in the breaks. No MinaCalc, no borrowed star rating.</p>
+        </div>
+      </div>
+
       <div class="bt" data-n="covered" data-next="Keep going, it's about to break">
         <div class="tx"><h2 class="pz">It used to cover your game.</h2></div>
       </div>
@@ -170,56 +175,39 @@
         </div>
       </div>
 
-      <div class="bt" data-n="stream" data-next="And if you like the window?">
+      <div class="bt" data-n="stream" data-next="And without OBS?">
         <div class="tx">
           <h2 class="pz">And on your stream.</h2>
           <p class="pz" style="--i:1">In OBS, with a transparent background.</p>
         </div>
       </div>
 
-      <div class="bt" data-n="window" data-next="Now turn it around">
-        <div class="tx">
-          <h2 class="pz">Like the window? Keep it.</h2>
-          <p class="pz" style="--i:1">For Etterna, or for your second monitor.</p>
-        </div>
-      </div>
-
       <div class="bt" data-n="linux" data-next="One more: how much it weighs">
         <div class="tx">
-          <h2 class="pz">Hello, Linux.</h2>
-          <p class="pz" style="--i:1">Same app, same skins. In its window or in OBS.</p>
-          <small class="pz" style="--i:2">Ubuntu 24.04, Mint 22, Fedora 39, Debian 13, openSUSE Leap 15.6, an up-to-date Arch, or newer.</small>
-        </div>
-      </div>
-
-      <div class="bt" data-n="heavy" data-next="Now take the weight off">
-        <div class="tx">
-          <h2 class="pz">It used to be heavy.</h2>
-          <p class="pz" style="--i:1">Every note here is about one megabyte of memory.</p>
+          <h2 class="pz">Or in its own window.</h2>
+          <p class="pz" style="--i:1">For Etterna, or for your second monitor. On Windows and on Linux, with the same skins.</p>
+          <small class="pz" style="--i:2">Linux: Ubuntu 24.04, Mint 22, Fedora 39, Debian 13, openSUSE Leap 15.6, an up-to-date Arch, or newer.</small>
         </div>
       </div>
 
       <div class="bt" data-n="light" data-next="There is more">
         <div class="tx">
-          <h2 class="pz">Now it's much lighter.</h2>
-          <p class="pz" style="--i:1">Tested, optimized and tested again (or so I hope, lol).</p>
+          <h2 class="pz">And it got much lighter.</h2>
+          <p class="pz" style="--i:1">Every note is about one megabyte of memory. Tested, optimized and tested again (or so I hope, lol).</p>
           <small class="pz" style="--i:2">On my PC, playing osu! with the same skin, it went from around 270 MB to around 75. Yours will be different.</small>
         </div>
       </div>
 
       <a class="cue" id="cue" href="#gallery"><i aria-hidden="true"></i><span>Scroll to play</span></a>
       <nav class="tks" id="tks" aria-label="Stops">
-        <a href="#title" aria-label="DanOverlay 4.5" title="DanOverlay 4.5"></a>
-        <a href="#isor" aria-label="ISOR, rewritten" title="ISOR, rewritten"></a>
-        <a href="#plays" aria-label="How it works" title="How it works"></a>
+        <a href="#title" aria-label="Start" title="Start"></a>
         <a href="#dan" aria-label="What dan is this map?" title="What dan is this map?"></a>
+        <a href="#isor" aria-label="How it works" title="How it works"></a>
         <a href="#covered" aria-label="Before" title="Before"></a>
         <a href="#inside" aria-label="Inside osu!" title="Inside osu!"></a>
         <a href="#stream" aria-label="In OBS" title="In OBS"></a>
-        <a href="#window" aria-label="In its own window" title="In its own window"></a>
-        <a href="#linux" aria-label="Linux" title="Linux"></a>
-        <a href="#heavy" aria-label="Memory before" title="Memory before"></a>
-        <a href="#light" aria-label="Memory now" title="Memory now"></a>
+        <a href="#linux" aria-label="In its own window" title="In its own window"></a>
+        <a href="#light" aria-label="Memory" title="Memory"></a>
       </nav>
     </div>
   </section>
@@ -227,16 +215,13 @@
     <!-- Skins -->
     <section class="sec skins tint" id="gallery">
       <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
+        <header class="sk-h">
           <h2>Sixteen skins</h2>
-          <p class="lead">Same reading, very different opinions about how it should look. All of them run here with the overlay's own
-            code, on the map you picked. Kaleido, the first one, is new in 4.5.</p>
+          <div class="keys-n" id="sk-keys" role="tablist" aria-label="Keys">
+            <button type="button" role="tab" aria-selected="true" aria-controls="sk-panel">4K</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="sk-panel">7K</button>
+          </div>
         </header>
-        <div class="seg sk-keys" id="sk-keys" role="tablist" aria-label="Keys">
-          <button type="button" role="tab" aria-selected="true" aria-controls="sk-panel">4K<small>Your map, sixteen skins</small></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="sk-panel">7K<small>Six maps, four skins</small></button>
-        </div>
         <div class="sk" id="sk">
           <div class="sk-l" role="tablist" aria-label="Skins">
             <button type="button" role="tab" id="t1" aria-controls="sk-panel" aria-selected="true">Kaleido</button>
@@ -268,63 +253,45 @@
               <p id="sk-note">The map's own art behind it (left dark here), and the MSD where you can't miss it. Three layouts.</p>
               <div class="sk-k">
                 <button type="button" class="sk-b" id="sk-l"><kbd>L</kbd><span>layout: full</span></button>
-                <button type="button" class="sk-b" id="sk-next"><i class="nx" aria-hidden="true"></i><span>next map<small id="sk-map">Crescent Moon Island 1.1×</small></span></button>
+                <button type="button" class="sk-b" id="sk-next"><i class="nx" aria-hidden="true"></i><span>Next map<small id="sk-map">Crescent Moon Island 1.1×</small></span></button>
               </div>
             </div>
           </div>
         </div>
+        <p class="sk-e">All of them run here with the overlay's own code, on the map you picked. In 7K, six maps of its own in the four newest.</p>
       </div>
     </section>
 
-    <!-- 7K -->
-    <section class="sec seven tint" id="seven">
-      <div class="wrap">
-        <header class="sh">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>7K, on ISOR</h2>
-          <p class="lead">The old engine read most 7K maps one dan low. Now ISOR reads them from their notes, not from their star rating, and it is the same setting as in 4K.</p>
-        </header>
-        <ol class="k7" aria-label="The 7K scale, from 0th to Stellium">
-          <li><img src="app/images/7k/k7-0.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>0th</b></li>
-          <li><img src="app/images/7k/k7-1.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>1st</b></li>
-          <li><img src="app/images/7k/k7-2.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>2nd</b></li>
-          <li><img src="app/images/7k/k7-3.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>3rd</b></li>
-          <li><img src="app/images/7k/k7-4.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>4th</b></li>
-          <li><img src="app/images/7k/k7-5.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>5th</b></li>
-          <li><img src="app/images/7k/k7-6.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>6th</b></li>
-          <li><img src="app/images/7k/k7-7.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>7th</b></li>
-          <li><img src="app/images/7k/k7-8.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>8th</b></li>
-          <li><img src="app/images/7k/k7-9.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>9th</b></li>
-          <li><img src="app/images/7k/k7-10.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>10th</b></li>
-          <li><img src="app/images/7k/k7-11.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Gamma</b></li>
-          <li><img src="app/images/7k/k7-12.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Azimuth</b></li>
-          <li><img src="app/images/7k/k7-13.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Zenith</b></li>
-          <li><img src="app/images/7k/k7-15.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Stellium</b></li>
-        </ol>
-        <div class="k7-n">
-          <p><b>52<small> of 60</small></b><span>charts of the 7K Regular Dan course get their exact dan. <em>It was 12 in 4.0.6.</em> ISOR studied these charts.</span></p>
-          <p><b>43<small> of 60</small></b><span>when a whole dan is kept out of its training. It was 35 in 4.5, and now it misses by 0.39 of a dan on average. <em>The score that counts.</em></span></p>
+    <!-- The test, in plain sight: maps can be dropped right here -->
+    <section class="sec tb tint" id="test" aria-labelledby="tb-h">
+      <div class="wrap tb-in">
+        <div class="tb-t">
+          <h2 id="tb-h">Test your own map</h2>
+          <p class="lead">Drop it here: an .osu, an .osz or an Etterna pack, in 4K or 7K. You get its dan, its type and its star rating, and you can play it. It runs in your browser, and nothing is uploaded.</p>
+          <div class="tb-b"><label class="btn" id="tb-f"><input type="file" class="sr" accept=".osu,.osz,.zip,.sm,.ssc" multiple><span>Choose a map</span></label><a class="lk" href="try.html">Open the full test page</a></div>
+          <p class="tb-s" id="tb-s" role="status"></p>
         </div>
-        <aside class="k7-new">
-          <img src="app/images/7k/k7-14.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
-          <p><b>Aphelion and Aeternium.</b> Jinjin is making the 7K course again, with these two dans. Choose <em>New course</em> in the settings to see your maps in it. It is not finished, so the current course stays as the default.</p>
-          <img src="app/images/7k/k7-16.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
-        </aside>
-        <p class="k7-s">Maps with more than 18% long notes are still read by the older engine. <a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/09_isor_7k_engine/README.md" target="_blank" rel="noopener">How it works, and where it fails</a></p>
+        <div class="tb-l" aria-hidden="true">
+          <i><em>.osu</em><img src="images/dan/gamma.webp" alt="" width="176" height="176" loading="lazy"></i>
+          <i><em>.osu</em><img src="images/dan/epsilon.webp" alt="" width="176" height="176" loading="lazy"></i>
+          <i><em>.osu</em><img src="images/dan/delta.webp" alt="" width="176" height="176" loading="lazy"></i>
+          <i><em>.osu</em><img src="images/dan/zeta.webp" alt="" width="176" height="176" loading="lazy"></i>
+        </div>
       </div>
     </section>
 
     <!-- Accuracy -->
     <section class="sec acc tint" id="benchmarks">
       <div class="wrap">
-        <header class="sh long">
-          <i class="tk" aria-hidden="true"></i>
-          <h2>How close it gets</h2>
-          <p class="lead"><a href="https://github.com/LeoBlackMT/VSRG-DanEstimation-Benchmark" target="_blank" rel="noopener">Leo_Black's benchmark</a> gives every estimator the same 1,295 rice and hybrid maps. This is how often ISOR lands within ±0.20 dan of what players say. Pick one:</p>
-        </header>
-        <div class="exam" id="exam" role="group" aria-label="Unseen or Full Fit">
-          <button type="button" aria-pressed="true" data-m="unseen"><b>65.3%</b><span><strong>Unseen</strong> New questions: these songs were kept out of its training. <em>The score that counts.</em></span></button>
-          <button type="button" aria-pressed="false" data-m="fit"><b>88.9%</b><span><strong>Full Fit</strong> The same exam after studying those exact questions. How it reads maps it already knows.</span></button>
+        <div class="ac-h">
+          <div>
+            <h2>How close it gets</h2>
+            <p class="lead"><a href="https://github.com/LeoBlackMT/VSRG-DanEstimation-Benchmark" target="_blank" rel="noopener">Leo_Black's benchmark</a> gives every estimator the same 1,295 rice and hybrid maps, in 4K. This is how often ISOR lands within ±0.20 dan of what players say.</p>
+          </div>
+          <div class="exam" id="exam" role="group" aria-label="Unseen or Full Fit">
+            <button type="button" aria-pressed="true" data-m="unseen"><b>65.3%</b><span><strong>Unseen</strong> New questions: these songs were kept out of its training. <em>The score that counts.</em></span></button>
+            <button type="button" aria-pressed="false" data-m="fit"><b>88.9%</b><span><strong>Full Fit</strong> The same exam after studying those exact questions.</span></button>
+          </div>
         </div>
 
         <div class="vs">
@@ -591,37 +558,56 @@
       </div>
     </section>
 
-    <!-- The test, in plain sight -->
-    <a class="tb tint" id="test" href="try.html" target="_blank" aria-labelledby="tb-h">
-      <span class="tb-in wrap">
-        <span class="tb-t">
-          <b class="tb-h" id="tb-h">Put ISOR to the test</b>
-          <span class="tb-p">Drop your own .osu files and read their dan, star rating and MSD. In your browser, with nothing to
-            install and nothing uploaded.</span>
-          <span class="btn"><span>Try it with your maps</span></span>
-        </span>
-        <span class="tb-l" aria-hidden="true">
-          <i><em>.osu</em><img src="images/dan/gamma.webp" alt="" width="176" height="176" loading="lazy"></i>
-          <i><em>.osu</em><img src="images/dan/epsilon.webp" alt="" width="176" height="176" loading="lazy"></i>
-          <i><em>.osu</em><img src="images/dan/delta.webp" alt="" width="176" height="176" loading="lazy"></i>
-          <i><em>.osu</em><img src="images/dan/zeta.webp" alt="" width="176" height="176" loading="lazy"></i>
-        </span>
-      </span>
-    </a>
+    <!-- 7K -->
+    <section class="sec seven tint" id="seven">
+      <div class="wrap">
+        <header class="k7-h">
+          <h2><b>7K</b><span class="sr"> on ISOR</span></h2>
+          <div><p class="k7-t">Fifteen dans, and the same engine as in 4K.</p><p class="lead">The old one read most 7K maps one dan low. ISOR reads them from their notes, not from their star rating, and it is the same setting.</p></div>
+        </header>
+        <ol class="k7" aria-label="The 7K scale, from 0th to Stellium">
+          <li><img src="app/images/7k/k7-0.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>0th</b></li>
+          <li><img src="app/images/7k/k7-1.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>1st</b></li>
+          <li><img src="app/images/7k/k7-2.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>2nd</b></li>
+          <li><img src="app/images/7k/k7-3.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>3rd</b></li>
+          <li><img src="app/images/7k/k7-4.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>4th</b></li>
+          <li><img src="app/images/7k/k7-5.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>5th</b></li>
+          <li><img src="app/images/7k/k7-6.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>6th</b></li>
+          <li><img src="app/images/7k/k7-7.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>7th</b></li>
+          <li><img src="app/images/7k/k7-8.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>8th</b></li>
+          <li><img src="app/images/7k/k7-9.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>9th</b></li>
+          <li><img src="app/images/7k/k7-10.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>10th</b></li>
+          <li><img src="app/images/7k/k7-11.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Gamma</b></li>
+          <li><img src="app/images/7k/k7-12.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Azimuth</b></li>
+          <li><img src="app/images/7k/k7-13.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Zenith</b></li>
+          <li><img src="app/images/7k/k7-15.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b>Stellium</b></li>
+        </ol>
+        <div class="k7-n">
+          <p><b>52<small> of 60</small></b><span>charts of the 7K Regular Dan course get their exact dan. <em>It was 12 in 4.0.6.</em> ISOR studied these charts.</span></p>
+          <p><b>43<small> of 60</small></b><span>when a whole dan is kept out of its training. It was 35 in 4.5, and now it misses by 0.39 of a dan on average. <em>The score that counts.</em></span></p>
+        </div>
+        <aside class="k7-new">
+          <img src="app/images/7k/k7-14.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
+          <p><b>Aphelion and Aeternium.</b> Jinjin is making the 7K course again, with these two dans. Choose <em>New course</em> in the settings to see your maps in it. It is not finished, so the current course stays as the default.</p>
+          <img src="app/images/7k/k7-16.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
+        </aside>
+        <p class="k7-s">Maps with more than 18% long notes are still read by the older engine. <a href="https://github.com/acarranzao1a-png/Dan-Overlay/blob/main/src/09_isor_7k_engine/README.md" target="_blank" rel="noopener">How it works, and where it fails</a></p>
+      </div>
+    </section>
 
     <!-- The end of the road: two notes, one for each system -->
     <section class="fin tint" id="download" aria-labelledby="fin-h">
       <div class="fin-s" id="fin">
         <div class="fin-t">
-          <h2 id="fin-h" style="--i:0">Now get it.</h2>
-          <p style="--i:1">DanOverlay 4.5.1. Free and open source.</p>
+          <h2 id="fin-h" style="--i:0">Now get it</h2>
         </div>
         <div class="fin-n" id="dl">
           <a class="dl-n" data-dl="win" style="--s:1" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5.1/DanOverlay.4.5.1.exe"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 5.3 10.7 4.1v7.4H2.5zM12 3.9l9.5-1.4v9H12zM2.5 12.7h8.2v7.4l-8.2-1.2zM12 12.7h9.5v8.9L12 20.3z"/></svg><span><b><i>Download for</i> Windows</b><small>Windows 10 and 11, one .exe, 44 MB</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-5-4.600 5 5 5-5M5 20h14"/></svg></a>
           <a class="dl-n" data-dl="linux" style="--s:-1" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases/download/4.5.1/DanOverlay-4.5.1-linux-x64.tar.gz"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1.5c-2.7 0-4.3 2-4.3 4.8 0 2.3-.3 3.5-1.7 5.6-1.4 2.1-2.2 3.8-2.2 5.7 0 .5 0 .9.2 1.3L2.6 21c-.3.6.1 1.2.8 1.2h5.4c.6 0 1-.3 1.2-.8a9 9 0 0 0 4 0c.2.5.6.8 1.2.8h5.4c.7 0 1.1-.6.8-1.2L20 18.900c.1-.4.2-.8.2-1.3 0-1.900-.8-3.600-2.2-5.7-1.400-2.100-1.700-3.300-1.700-5.600 0-2.800-1.600-4.800-4.300-4.800ZM10.200 4.900a.95.95 0 1 1 0 1.900.95.95 0 0 1 0-1.900Zm3.600 0a.95.95 0 1 1 0 1.900.95.95 0 0 1 0-1.900ZM12 7.300l1.700.9L12 9.500l-1.700-1.300ZM12 11c2.400 1.900 4.100 4.300 4.100 6.300 0 1.900-1.600 2.700-4.100 2.700s-4.100-.8-4.100-2.700c0-2 1.700-4.400 4.100-6.300Z"/></svg><span><b><i>Download for</i> Linux</b><small>x64, glibc 2.38 or newer, 191 MB</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-5-4.600 5 5 5-5M5 20h14"/></svg></a>
         </div>
         <div class="fin-f">
-          <button type="button" class="send" id="send" hidden>Not at your PC? Send yourself the link</button>
+          <p class="fin-v">DanOverlay 4.5.1, free and open source</p>
+          <button type="button" class="lk" data-send hidden>Not at your PC? Send yourself the link</button>
           <p class="links"><a href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">Source on GitHub</a><a href="https://github.com/acarranzao1a-png/Dan-Overlay/releases" target="_blank" rel="noopener">All releases</a><a href="#setup">How to set it up</a></p>
         </div>
       </div>
@@ -810,9 +796,13 @@
         </div>
           </div>
         </details>
-        <details class="fold" id="changelog">
-          <summary><h2>Changelog</h2><span>What changed in 4.5.1, and before</span></summary>
-          <div class="fold-b">
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section class="sec log tint" id="changelog">
+      <div class="wrap">
+        <h2>Changelog</h2>
         <div class="rels">
           <details class="big" id="cl-v4-5-1" open>
             <summary><b>4.5.1</b><span>7K reads better, and the new version stays</span><time>January 1, 2027</time></summary>
@@ -1445,55 +1435,63 @@ regardless of map detection.</li>
             </div>
           </details>
         </div>
-          </div>
-        </details>
       </div>
     </section>
   </main>
 
-  <!-- Credits -->
-  <footer class="foot tint">
+  <!-- The credits: a constellation with the shape of the icon. In the middle, who made it; at the end of each line, what it stands on -->
+  <footer class="foot tint" id="credits">
     <div class="wrap">
-      <div class="who">
-        <img src="images/ui/8doul.webp" alt="" width="320" height="320" loading="lazy">
-        <div>
-          <p class="who-n"><span>Made by</span> <b>8DOUL</b></p>
-          <p>Design, algorithm, calibration, testing, debugging, the website, the charts, everything. One person. Zero
-            collaborators. Too much free time.</p>
-          <button type="button" class="copy" id="copy" data-c="agent_ale"><span>Discord: agent_ale</span><em aria-live="polite"></em></button>
+      <h2 class="by"><span>Made by</span> 8D<span class="lg">O</span>UL</h2>
+      <p class="who-p">Design, algorithm, calibration, testing, debugging, the website, the charts, everything. One person. Zero collaborators. Too much free time.</p>
+      <button type="button" class="copy lk" id="copy" data-c="agent_ale"><span>Discord: agent_ale</span><em aria-live="polite"></em></button>
+
+      <h2 class="foot-h">It stands on their work</h2>
+      <div class="con" id="con">
+        <ul class="con-l">
+            <li class="c1"><h3><a href="https://github.com/LeoBlackMT" target="_blank" rel="noopener">Leo_Black</a></h3><p>The benchmark method, strain ideas and the groundwork, in <a href="https://github.com/LeoBlackMT/osumania_map_analyser" target="_blank" rel="noopener">osumania_map_analyser</a> and <a href="https://github.com/LeoBlackMT/osumania_map_analyser/blob/main/docs/roxy_algorithm.md" target="_blank" rel="noopener">ROXY</a></p></li>
+            <li class="c2"><h3><a href="https://github.com/TheBagelOfMan" target="_blank" rel="noopener">TheBagelOfMan</a></h3><p><a href="https://github.com/TheBagelOfMan/Daniel" target="_blank" rel="noopener">Daniel</a>: the original live dan overlay, and the idea of a HUD for it</p></li>
+            <li class="c3"><h3><a href="https://github.com/sunnyxxy" target="_blank" rel="noopener">sunnyxxy</a></h3><p><a href="https://github.com/sunnyxxy/Star-Rating-Rebirth" target="_blank" rel="noopener">Star Rating Rebirth</a>: continuous strain curves and the difficulty math underneath</p></li>
+            <li class="c4"><h3><a href="https://osu.ppy.sh/users/19071032" target="_blank" rel="noopener">icyilc</a></h3><p>The Reform dan letters, α to κ</p></li>
+        </ul>
+        <div class="con-m">
+          <svg viewBox="0 0 620 720" aria-hidden="true">
+            <g class="ln"><path class="l1" pathLength="1" d="M0 90H40L132.4 182.4"/><path class="l2" pathLength="1" d="M0 270H69L132.4 333.6"/><path class="l3" pathLength="1" d="M0 450H97.6L132.4 484.8"/><path class="l4" pathLength="1" d="M0 630H92.8L185.2 537.6"/><path class="l5" pathLength="1" d="M620 90H527.2L434.8 182.4"/><path class="l6" pathLength="1" d="M620 270H522.4L487.6 235.2"/><path class="l7" pathLength="1" d="M620 450H551L487.6 386.4"/><path class="l8" pathLength="1" d="M620 630H580L487.6 537.6"/></g>
+            <g class="lo" transform="translate(132.4 182.4) scale(2.4) translate(-54 -54)"><path pathLength="1" d="M54 88Q54 54 88 54H180L144 90H100Q90 90 90 100V144L54 180Z"/><path pathLength="1" d="M202 168Q202 202 168 202H76L112 166H156Q166 166 166 156V112L202 76Z"/></g>
+            <g class="sts"><path class="st" style="--i:0" d="M132.4 165.4L135.8 179L149.4 182.4L135.8 185.8L132.4 199.4L129 185.8L115.4 182.4L129 179Z"/><path class="st" style="--i:1" d="M434.8 171.4L437 180.20000000000002L445.8 182.4L437 184.6L434.8 193.4L432.6 184.6L423.8 182.4L432.6 180.20000000000002Z"/><path class="st" style="--i:2" d="M348.4 257.8L350.59999999999997 266.6L359.4 268.8L350.59999999999997 271L348.4 279.8L346.2 271L337.4 268.8L346.2 266.6Z"/><path class="st" style="--i:3" d="M218.8 381.4L222.20000000000002 395L235.8 398.4L222.20000000000002 401.79999999999995L218.8 415.4L215.4 401.79999999999995L201.8 398.4L215.4 395Z"/><path class="st" style="--i:4" d="M132.4 473.8L134.6 482.6L143.4 484.8L134.6 487L132.4 495.8L130.20000000000002 487L121.4 484.8L130.20000000000002 482.6Z"/><path class="st" style="--i:5" d="M487.6 526.6L489.8 535.4L498.6 537.6L489.8 539.8000000000001L487.6 548.6L485.40000000000003 539.8000000000001L476.6 537.6L485.40000000000003 535.4Z"/><path class="st" style="--i:6" d="M185.2 520.6L188.6 534.2L202.2 537.6L188.6 541L185.2 554.6L181.79999999999998 541L168.2 537.6L181.79999999999998 534.2Z"/><path class="st" style="--i:7" d="M271.6 440.2L273.8 449L282.6 451.2L273.8 453.4L271.6 462.2L269.40000000000003 453.4L260.6 451.2L269.40000000000003 449Z"/><path class="st" style="--i:8" d="M401.2 310.6L403.4 319.40000000000003L412.2 321.6L403.4 323.8L401.2 332.6L399 323.8L390.2 321.6L399 319.40000000000003Z"/><path class="st" style="--i:9" d="M487.6 218.2L491 231.79999999999998L504.6 235.2L491 238.6L487.6 252.2L484.20000000000005 238.6L470.6 235.2L484.20000000000005 231.79999999999998Z"/></g>
+          </svg>
+          <span class="pic"><img src="images/ui/8doul.webp" alt="8DOUL" width="320" height="320" loading="lazy"></span>
         </div>
+        <ul class="con-r">
+            <li class="c5"><h3><a href="https://github.com/JoseMGS3" target="_blank" rel="noopener">JoseMGS3</a></h3><p>Etterna Lua bridge knowledge and code reference, in <a href="https://github.com/JoseMGS3/DanielEtterna" target="_blank" rel="noopener">DanielEtterna</a></p></li>
+            <li class="c6"><h3><a href="https://github.com/etternagame/etterna" target="_blank" rel="noopener">MinaCalc</a> <a href="https://github.com/Quaver/Quaver.API" target="_blank" rel="noopener">QSR</a></h3><p>Etterna's skillset rating (MSD) and Quaver's difficulty rating</p></li>
+            <li class="c7"><h3><a href="https://github.com/tosuapp/tosu" target="_blank" rel="noopener">tosu</a></h3><p>The bridge that reads osu!'s memory</p></li>
+            <li class="c8"><h3><a href="https://pixabay.com/users/studiokolomna-2073170/" target="_blank" rel="noopener">StudioKolomna</a> <a href="https://pixabay.com/users/rockot-1947599/" target="_blank" rel="noopener">Rockot</a> <a href="https://pixabay.com/users/chill_background-25283030/" target="_blank" rel="noopener">Chill_Background</a></h3><p>The music of this page: <a href="https://pixabay.com/music/beats-space-walk-ambient-background-315055/" target="_blank" rel="noopener">Space Walk</a>, <a href="https://pixabay.com/music/beats-window-to-space-173515/" target="_blank" rel="noopener">Window to Space</a> and <a href="https://pixabay.com/music/beats-dawn-111431/" target="_blank" rel="noopener">Dawn</a></p></li>
+        </ul>
       </div>
-      <h2 class="foot-h">It stands on</h2>
-      <dl class="cred">
-        <div><dt>Leo_Black and ROXY</dt><dd>Algorithmic groundwork, strain ideas and the benchmark method, through
-            <code>osumania_map_analyser</code>.</dd></div>
-        <div><dt>Daniel (TheBagelOfMan)</dt><dd>The original live dan overlay, and the idea of a HUD for it.</dd></div>
-        <div><dt>sunnyxxy</dt><dd>Star Rating Rebirth: continuous strain curves and the difficulty math underneath.</dd></div>
-        <div><dt>icyilc</dt><dd>The Reform dan letters, α to κ.</dd></div>
-        <div><dt>JoseMGS3 (DanielEtterna)</dt><dd>Etterna Lua bridge knowledge and code reference, through
-            <code>DanielEtterna</code>.</dd></div>
-        <div><dt>Music on this page</dt><dd>Space Walk by StudioKolomna, Window to Space by Rockot and Dawn by Chill_Background, from Pixabay.</dd></div>
-        <div><dt>MinaCalc, QSR and tosu</dt><dd>Etterna's skillset rating (MSD), Quaver's difficulty rating, and the bridge that reads osu!'s memory.</dd></div>
-      </dl>
-      <p class="end"><span>DanOverlay 4.5.1, MIT license</span><a href="https://github.com/acarranzao1a-png/Dan-Overlay"
-          target="_blank" rel="noopener">GitHub</a><span>Not affiliated with osu! or the Reform project</span></p>
+
+      <div class="end">
+        <p>DanOverlay 4.5.1, MIT license. Not affiliated with osu! or the Reform project.</p>
+        <p class="end-l"><a class="lk" href="https://github.com/acarranzao1a-png/Dan-Overlay" target="_blank" rel="noopener">GitHub</a><a class="lk" href="https://github.com/acarranzao1a-png/Dan-Overlay/releases" target="_blank" rel="noopener">All releases</a></p>
+        <div class="end-c"><span>Colors of the page</span><div class="pal" role="group" aria-label="Colors"><button type="button" aria-pressed="true"><span>Main</span></button><button type="button" aria-pressed="false"><span>Dan</span></button></div></div>
+      </div>
     </div>
   </footer>
 
   <!-- Phone navigation: four keys -->
   <nav class="k4 tint" aria-label="Quick navigation">
-    <a href="#gallery">Skins</a><a href="#benchmarks">Benchmark</a><a href="#test">Test ISOR</a><a href="#download">Get it</a>
+    <a href="#gallery">Skins</a><a href="#test">Test a map</a><a href="#changelog">Changelog</a><a href="#download">Get it</a>
   </nav>
 
   <dialog class="lb" id="lb" aria-label="Full-size chart"><img alt=""><button type="button" aria-label="Close">Close</button></dialog>
   <div class="tip" id="tip" role="status" hidden></div>
 
-  <script src="dans.js?v=22" defer></script>
-  <script src="maps.js?v=20" defer></script>
-  <script src="world.js?v=10" defer></script>
-  <script src="music.js?v=5" defer></script>
-  <script src="launch.js?v=14" defer></script>
-  <script src="script.js?v=36" defer></script>
+  <script src="js/dans.js?v=22" defer></script>
+  <script src="js/home/maps.js?v=20" defer></script>
+  <script src="js/home/world.js?v=11" defer></script>
+  <script src="js/home/music.js?v=5" defer></script>
+  <script src="js/home/launch.js?v=15" defer></script>
+  <script src="js/home/script.js?v=37" defer></script>
 </body>
 
 </html>

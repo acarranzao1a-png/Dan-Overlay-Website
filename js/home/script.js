@@ -15,11 +15,13 @@
   const root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  let tired = false; const still = () => calm.matches || tired || root.classList.contains('slow'); // a machine that cannot keep up (launch.js says so): the skins are shown without moving
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const signed = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-  const { T, SUB, pal, danPal, tierOf, subOf, ordinal, nameOf } = window.DAN;
+  const { T, SUB, pal, pal7, danPal, danPal7, tierOf, subOf, ordinal, nameOf } = window.DAN;
+  const palOf = t => t > 99 ? pal7(t - 100) : pal(t); // from 100 on, the dans of 7K
 
   let tint = 14;
   // Only blocks near the screen are recoloured; the others catch up when they come into view
@@ -27,8 +29,8 @@
   const wear = el => {
     if (worn.get(el) === tint) return;
     worn.set(el, tint);
-    const p = pal(tint), s = el.style;
-    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--wine', p.w); s.setProperty('--cy', p.c); s.setProperty('--base', p.base); s.setProperty('--g', `linear-gradient(90deg,${p.g})`);
+    const p = palOf(tint), s = el.style;
+    s.setProperty('--a', p.a); s.setProperty('--b', p.b); s.setProperty('--wine', p.w); s.setProperty('--cy', p.c); s.setProperty('--base', p.base);
   };
   blocks.forEach(el => worn.set(el, 14));
   const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.add(e.target); wear(e.target); } else near.delete(e.target); }), { rootMargin: '-1px 0px' });
@@ -38,7 +40,7 @@
   function paint(t) {
     if (t === tint) return;
     tint = t;
-    const p = pal(t);
+    const p = palOf(t);
     near.forEach(wear);
     root.style.backgroundColor = p.base;
     $('meta[name="theme-color"]').content = p.base;
@@ -56,10 +58,10 @@
     if (m.notes) return m.notes;
     let t = 0; m.notes = [];
     for (const row of m.x.split(' ')) {
-      const [gap, rest] = row.split('.'), [mask, ...holds] = rest.split('~'), ends = {};
+      const [gap, rest] = row.split('.'), [mask, ...holds] = rest.split('~'), ends = {}, lanes = m.k7 ? 7 : 4;
       t += parseInt(gap, 36);
       for (const h of holds) ends[h[0]] = t + parseInt(h.slice(1), 36);
-      for (let l = 0; l < 4; l++) if (parseInt(mask, 16) >> l & 1) m.notes.push({ t, l, e: ends[l] || 0, x: -1 });
+      for (let l = 0; l < lanes; l++) if (parseInt(mask, 16) >> l & 1) m.notes.push({ t, l, e: ends[l] || 0, x: -1 });
     }
     return m.notes;
   };
@@ -74,45 +76,58 @@
   const SKILLS = ['stream', 'jumpstream', 'handstream', 'stamina', 'jackspeed', 'chordjack', 'technical'];
   const zip = a => Object.fromEntries(SKILLS.map((k, i) => [k, a[i]]));
 
+  /* ---------- Four keys or seven ----------
+     One choice for the whole page: the road, the reading, the overlay of the opening and the skins */
+  const S7 = {
+    on: false, k: 3,
+    data() { const m = window.DAN_MAPS_7K[this.k], r = m.r.find(x => x[0] === 1); return { map: m, k7: true, dp: r[1], tier: Math.min(14, Math.floor(r[1])), sub: Math.max(0, SUB.indexOf(r[3])), dan: r[2], t: m.t, a: m.a, m: m.m, v: m.v, y: m.y, bpm: m.bpm, od: m.od, len: m.len * 1000, sr: r[4], rate: 1 }; },
+    tell() { $$('[data-keys]').forEach(g => [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.on))); document.dispatchEvent(new CustomEvent('keys')); },
+    async set(v) { if (v === this.on) return; if (v) await Promise.all([load('js/home/maps-7k.js?v=2'), load('js/home/notes-7k.js?v=1')]); this.on = v; this.tell(); },
+    pick(k) { this.k = k; this.tell(); },
+  };
+  $$('[data-keys]').forEach(g => [...g.children].forEach((b, i) => b.addEventListener('click', () => S7.set(!!i))));
+
   const reading = (() => {
-    const ov = $('#ov'), rateBox = $('#rate'), input = $('#rate-in'), stops = $('#rate-st'), picks = $$('#strip button');
+    const ov = $('#ov'), input = $('#rate-in'), stops = $('#rate-st'), picks = $$('#strip button');
     const digits = $$('.dg', ov).map((d, i) => {
       const s = el('i'); for (let k = 0; k < 10; k++) s.append(el('b', '', k));
       s.style.setProperty('--d', d.dataset.d); s.style.setProperty('--dl', i * 55 + 'ms');
       d.textContent = ''; d.append(s); return d;
     });
     // The tape: all twenty dans on a strip that slides behind a fixed needle, like an altimeter
-    const tape = $('#tape');
-    for (let k = 20; k; k--) {
-      const li = el('li'); li.dataset.t = k;
-      if (k > 10) { const i = el('img'); i.src = `images/dan/${T[k].n.toLowerCase()}.webp`; i.alt = ''; i.width = i.height = 176; li.append(i); } else li.append(el('b', '', k));
-      tape.append(li);
+    const tape = $('#tape'), rows = {};
+    const medal = k => `app/images/7k/k7-${k > 13 ? 15 : k}.webp`;
+    function scale(n7) {
+      if (!rows[n7]) rows[n7] = Array.from({ length: n7 ? 15 : 20 }, (_, i) => { const k = n7 ? 14 - i : 20 - i, li = el('li'); li.dataset.t = k; if (n7 || k > 10) { const m = el('img'); m.src = n7 ? medal(k) : `images/dan/${T[k].n.toLowerCase()}.webp`; m.alt = ''; m.width = m.height = n7 ? 256 : 176; li.append(m); } else li.append(el('b', '', k)); return li; });
+      tape.replaceChildren(...rows[n7]); tape.style.setProperty('--n', n7 ? 15 : 21);
     }
+    scale(0);
     $$('#ov-ticks i').forEach((i, k) => i.style.setProperty('--k', k));
     picks.forEach((b, k) => b.style.setProperty('--k', k));
     const RATES = MAPS.length ? MAPS[0].r.map(r => r[0]) : [1], home = RATES.indexOf(1.1);
     let map = 0, at = home, on = null;
 
-    function show() {
-      const m = MAPS[map], [rate, dp, said, msd, sr, j, sk, ms] = m.r[at];
-      const tier = tierOf(dp), sub = subOf(dp), s = dp.toFixed(2).padStart(5, '0'), name = nameOf(tier);
+    // The number, the name and the needle, the same for four keys and for seven
+    function say(dp, tier, sub, name, colour, m, rate, kind) {
+      const s = dp.toFixed(2).padStart(5, '0'), box = $('#ov-tier');
       [0, 1, 3, 4].forEach((at, i) => digits[i].firstChild.style.setProperty('--d', s[at]));
       digits[0].classList.toggle('off', dp < 10);
-      const box = $('#ov-tier');
       box.textContent = box.dataset.t = name;
-      // Whatever the palette, the name of a dan wears the colours of that dan
-      box.style.setProperty('--tc', danPal(tier).a);
+      box.style.setProperty('--tc', colour); // whatever the palette, the name of a dan wears the colours of that dan
       $('#ov-sub').textContent = SUB[sub];
       $$('#ov-ticks i').forEach((i, k) => i.classList.toggle('f', k <= sub));
-      tape.style.setProperty('--v', clamp(dp, .5, 20.99));
+      tape.style.setProperty('--v', dp);
       [...tape.children].forEach(n => n.classList.toggle('on', +n.dataset.t === tier));
-      $('#ov-title').textContent = m.t; $('#ov-by').textContent = `[${m.v}] by ${m.m}`;
-      $('#ov-kind').textContent = `${m.s && m.s !== 'Unsigned' ? m.s : m.p}, ${Math.round(m.bpm * rate)} BPM`;
+      $('#ov-title').textContent = m.t; $('#ov-by').textContent = m.v ? `[${m.v}] by ${m.m}` : `by ${m.m}`;
+      $('#ov-kind').textContent = `${kind}, ${Math.round(m.bpm * rate)} BPM`;
+      $('#ov-live').textContent = `${m.t} ${rate}×: ${dp.toFixed(2)}, ${name} ${SUB[sub]}`;
+    }
+    function show() {
+      if (S7.on) return show7();
+      const m = MAPS[map], [rate, dp, said, msd, sr, j, sk, ms] = m.r[at], tier = tierOf(dp), sub = subOf(dp), name = nameOf(tier);
+      say(clamp(dp, .5, 20.99), tier, sub, name, danPal(tier).a, m, rate, m.s && m.s !== 'Unsigned' ? m.s : m.p);
       // Players: the benchmark's human rating, where there is one for this rate
       for (const [id, v] of [['ov-e1', dp], ['ov-e2', dp - .5], ['ov-p1', said == null ? null : said + .5], ['ov-p2', said]]) $('#' + id).textContent = v == null ? '–' : v.toFixed(2);
-      $('#ov-live').textContent = `${m.t} ${rate}×: ${dp.toFixed(2)}, ${name} ${SUB[sub]}`;
-      ov.classList.remove('tear');
-      if (tier > 14) { void ov.offsetWidth; ov.classList.add('tear'); }
       paint(tier); dial.set(dp); if (m !== on) { on = m; road.load(decode(m), m.b); } road.rate(rate);
       for (let i = 0; i < SHOWN && i < MAPS.length; i++) {
         const k = tierOf(MAPS[i].r[at][1]), im = $('img', picks[i]), n = $('.st-n', picks[i]);
@@ -153,9 +168,26 @@
       climbed = true; if (calm.matches || at !== home) return;
       const from = RATES.indexOf(.9); go(from); for (let i = from + 1; i <= home; i++) timers.push(setTimeout(() => go(i), 700 + (i - from) * 330));
     });
+    // Seven keys: six maps of their own, read at the speed they have
+    const strip = $('#strip'); let strip7 = null, picks7 = [];
+    function show7() {
+      const d = S7.data(), m = d.map; say(d.dp, d.tier, d.sub, d.dan, danPal7(d.dp).a, m, 1, d.y.toLowerCase()); paint(100 + d.tier);
+      picks7.forEach((b, i) => b.setAttribute('aria-pressed', i === S7.k)); m.x ||= window.DAN_NOTES_7K[`${m.t}|${m.v}`].x; m.b = window.DAN_NOTES_7K[`${m.t}|${m.v}`].b; m.k7 = true;
+      if (m !== on) { on = m; road.load(decode(m), m.b, 7); } road.rate(1.1);
+    }
+    document.addEventListener('keys', () => {
+      stop(); const film = $('#film'); film.classList.toggle('is7', S7.on); scale(S7.on ? 1 : 0);
+      if (S7.on && !strip7) {
+        strip7 = strip.cloneNode(false); strip7.id = 'strip7'; strip7.setAttribute('aria-label', 'Pick a 7K map');
+        picks7 = window.DAN_MAPS_7K.map((m, i) => { const b = el('button'), im = el('img'), t = el('span'); b.type = 'button'; im.src = medal(Math.min(14, Math.floor(m.r[0][1]))); im.alt = ''; im.width = im.height = 256; t.append(el('b', '', m.t), el('small', '', m.v ? `[${m.v}] by ${m.m}` : `by ${m.m}`)); b.append(im, t); b.addEventListener('click', () => S7.pick(i)); return b; });
+        strip7.append(...picks7); strip.after(strip7);
+      }
+      $('#pick-p').textContent = S7.on ? 'Pick another map below. Seven keys, and medals instead of letters.' : 'Pick another map below, or move the rate. The dan moves with it.';
+      show(); if (!S7.on) road.rate(RATES[at]);
+    });
     const open = () => { if (MAPS.length) go(home); };
     // Used by the skins: the next map of the whole list
-    return { open, next() { stop(); const n = (map + 1) % MAPS.length; map = n; picks.forEach((b, i) => b.setAttribute('aria-pressed', i === Math.min(n, SHOWN))); if (n >= SHOWN) $('small', picks[SHOWN]).textContent = MAPS[n].t; show(); } };
+    return { open, next() { if (S7.on) return S7.pick((S7.k + 1) % 6); stop(); const n = (map + 1) % MAPS.length; map = n; picks.forEach((b, i) => b.setAttribute('aria-pressed', i === Math.min(n, SHOWN))); if (n >= SHOWN) $('small', picks[SHOWN]).textContent = MAPS[n].t; show(); } };
   })();
 
   // The skillset bars follow the selected map
@@ -240,7 +272,7 @@
       'New: a tall card for the side of your playfield, made of the picture of the map itself. Press L: the picture alone, with the dan, complete, or only words.',
       'The one you start with: the note density of the whole map, with you moving through it. In Dan Reform marathons it follows every stage.',
       'The emblem beats with the song, over a visualizer. The song of its map is not here, so its bars follow the notes.',
-      'The dan as big as it gets, to fill a stream. One map melts into the next: press “next map”. Its pulse is optional, and on here.',
+      'The dan as big as it gets, to fill a stream. One map melts into the next: press “Next map”. Its pulse is optional, and on here.',
       'The map\'s own art behind it (left dark here), and the MSD where you can\'t miss it. Three layouts.',
       'The original bar: map on the left, dan in the middle, numbers on the right.',
       'Note density of the whole chart with a playhead. Inspired by the Daniel overlay.',
@@ -256,14 +288,14 @@
     ];
     let view = null, cur = 0, seen = false, data = null;
     // 7K: six maps of its own (maps-7k.js), in the four skins that are the app's own code
-    const keys = $$('#sk-keys button'), NEW = 4; let k7 = false, k = 3;
-    const seven = () => { const m = window.DAN_MAPS_7K[k], r = m.r.find(x => x[0] === 1); return { k7: true, dp: r[1], tier: Math.floor(r[1]), sub: Math.max(0, SUB.indexOf(r[3])), dan: r[2], t: m.t, a: m.a, m: m.m, v: m.v, y: m.y, bpm: m.bpm, od: m.od, len: m.len * 1000, sr: r[4], rate: 1 }; };
-    const feed = () => { const d = k7 ? seven() : data; if (!d) return; view?.feed(d); $('#sk-map').textContent = `${d.t} ${d.rate}×`; };
-    keys.forEach((b, i) => b.addEventListener('click', () => wake().then(() => {
-      k7 = !!i; keys.forEach(x => x.setAttribute('aria-selected', x === b)); tabs.forEach((t, n) => { t.hidden = k7 && n >= NEW; });
-      if (k7 && cur >= NEW) go(0); feed(); // first a skin that can show it: the others do not know 7K
-    })));
-    const label = () => { const l = view.layout(); btn.hidden = view.layouts() < 2; $('span', btn).textContent = `layout: ${l[3].toLowerCase()}`; };
+    const keys = $$('#sk-keys button'), NEW = 4; let k7 = false;
+    const feed = () => { const d = k7 ? S7.data() : data; if (!d) return; view?.feed(d); $('#sk-map').textContent = `${d.t} ${d.rate}×`; };
+    keys.forEach((b, i) => b.addEventListener('click', () => S7.set(!!i)));
+    document.addEventListener('keys', () => {
+      keys.forEach((x, i) => x.setAttribute('aria-selected', !!i === S7.on)); tabs.forEach((t, n) => { t.hidden = S7.on && n >= NEW; }); if (!view) { k7 = S7.on; if (k7 && cur >= NEW) go(0); return; }
+      k7 = S7.on; if (k7 && cur >= NEW) go(0); feed(); // first a skin that can show it: the others do not know 7K
+    });
+    const label = () => { const l = view.layout(); btn.hidden = view.layouts() < 2; $('span', btn).textContent = l[3]; };
     function go(i, focus) {
       cur = i;
       tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
@@ -283,25 +315,41 @@
     });
     const flip = () => { if (!view || !view.cycle()) return false; label(); return true; };
     btn.addEventListener('click', flip);
-    $('#sk-next').addEventListener('click', () => { if (k7) { k = (k + 1) % window.DAN_MAPS_7K.length; feed(); } else reading.next(); });
+    $('#sk-next').addEventListener('click', () => reading.next());
     document.addEventListener('reading', e => {
       data = e.detail; if (!k7) feed();
     });
     // Opened a little before it is seen, or in a quiet moment of the last stops of the road, so nobody notices it being opened
     let opened = null; const quiet = f => (window.requestIdleCallback || setTimeout)(f);
-    const get = () => Promise.all([load('skins.js?v=20'), load('app/charts.js?v=2'), load('maps-7k.js?v=2'), load('skins-live.js?v=25')]);
+    const get = () => Promise.all([load('js/home/skins.js?v=20'), load('app/charts.js?v=2'), load('js/home/maps-7k.js?v=2'), load('js/home/skins-live.js?v=26')]);
     const wake = () => opened ||= get().then(() => {
-      view = window.DanSkins.mount(stage, () => calm.matches);
+      view = window.DanSkins.mount(stage, still);
       feed();
-      view.run(seen); go(cur);
+      view.run(seen); go(cur); ask();
     });
-    document.addEventListener('beat', e => { if (e.detail === 'window') quiet(get); if (e.detail === 'heavy') quiet(wake); });
+    document.addEventListener('beat', e => { if (!fine.matches) return; if (e.detail === 'stream') quiet(get); if (e.detail === 'linux') quiet(wake); });
     document.addEventListener('spare', () => quiet(() => wake().then(() => setTimeout(() => { if (scrollY < innerHeight * .3) window.DAN.warm?.($('#gallery')); }, 900))));
     const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); wake(); } }, { rootMargin: '900px 0px' });
     near.observe($('#sk'));
-    new IntersectionObserver(e => { seen = e[0].isIntersecting; view?.run(seen); }, { threshold: .15 }).observe($('#sk'));
+    // A phone can draw the landscape and still choke on a skin: if it goes under 22 pictures a second with one on screen, from then on they stay still
+    let asked = false;
+    const ask = () => { if (asked || !view || !seen || fine.matches || still()) return; asked = true; setTimeout(() => { const g = []; let last = 0; const f = t => { if (!seen) { asked = false; return; } if (last) g.push(t - last); last = t; if (g.length < 30) return requestAnimationFrame(f); if (g.sort((a, c) => a - c)[15] > 45) { tired = true; go(cur); } }; requestAnimationFrame(f); }, 1800); };
+    new IntersectionObserver(e => { seen = e[0].isIntersecting; view?.run(seen); ask(); }, { threshold: .15 }).observe($('#sk'));
     document.addEventListener('visibilitychange', () => view?.run(seen && !document.hidden));
-    return { flip: () => seen && flip(), go };
+    document.addEventListener('slow', () => { if (view) go(cur); });
+    return { flip: () => seen && flip(), go, get };
+  })();
+
+  /* ---------- The overlay of the opening: the skin you start with, running, on the same map as the road ---------- */
+  (() => {
+    const box = $('#ho-v'), name = $('#ho-m'), wide = matchMedia('(min-width: 1081px)'); let view = null, data = null, here = true;
+    const feed = () => { const d = S7.on ? S7.data() : data; if (!d) return; view?.feed(d); name.textContent = d.rate === 1 ? d.t : `${d.t} ${d.rate}×`; };
+    document.addEventListener('reading', e => { data = e.detail; feed(); }); document.addEventListener('keys', feed);
+    $('#ho-n').addEventListener('click', () => reading.next());
+    const run = () => view?.run(here && !document.hidden);
+    const open = () => { if (view || !wide.matches) return; skins.get().then(() => { if (view) return; view = window.DanSkins.mount($('#ho-s'), still, [14]); feed(); run(); view.show(0); setTimeout(() => box.classList.add('up'), 500); }); };
+    if (root.classList.contains('ready')) open(); else document.addEventListener('ready', () => setTimeout(open, 250)); // a page that was already in the browser can be ready before this is read wide.addEventListener('change', open);
+    document.addEventListener('beat', e => { here = e.detail === 'title'; run(); }); document.addEventListener('visibilitychange', run);
   })();
 
   /* ---------- Press G ---------- */
@@ -527,7 +575,7 @@
       if (!e.isIntersecting) return;
       soon.unobserve(e.target);
       const box = e.target;
-      Promise.all([load('benchmark-charts.js?v=22'), load('benchmark-data.js?v=22')]).then(() => window.DanCharts[box.id](box, kit));
+      Promise.all([load('js/home/benchmark-charts.js?v=22'), load('js/home/benchmark-data.js?v=22')]).then(() => window.DanCharts[box.id](box, kit));
     }), { rootMargin: '700px 0px' });
     $$('.plot').forEach(p => soon.observe(p));
   })();
@@ -535,45 +583,32 @@
   /* ---------- Things entering the screen ---------- */
   (() => {
     if (calm.matches || !('IntersectionObserver' in window)) {
-      $$('.eng, .h2h, .wo').forEach(n => n.classList.add('seen')); $$('.sh .tk, .track').forEach(n => n.classList.add('in'));
+      $$('.eng, .h2h, .wo').forEach(n => n.classList.add('seen')); $('.con').classList.add('in');
       return;
     }
-    const group = (sel, kids) => $$(sel).forEach(p => $$(kids, p).forEach((n, k) => { n.classList.add('rv'); n.style.setProperty('--k', Math.min(k, 9)); }));
-    group('.keys', 'li'); group('.grades', 'li'); group('.duel-r', ':scope > div'); group('.compat', 'div'); group('.cred', 'div');
-    group('.k7', 'li'); $$('.k7 li').forEach((n, k) => n.style.setProperty('--k', k)); group('.k7-n', 'p'); $$('.k7-new').forEach(n => n.classList.add('rv'));
-    $$('.grades li').forEach((n, k) => n.style.setProperty('--k', k));
     $$('.msd i').forEach((n, k) => { n.classList.add('gx'); n.style.setProperty('--k', k); });
     $$('.eng tbody tr, .h2h li, .wo li, .mini li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
-    $$('.track li').forEach(n => n.style.setProperty('--k', [...n.parentElement.children].indexOf(n)));
-    $$('.sh h2, .pressg h2, .foot-h').forEach(h => {
-      const words = h.textContent.trim().split(/\s+/);
-      h.replaceChildren(...words.flatMap((w, k) => { const o = el('span', 'wd'), i = el('span', '', w); i.style.setProperty('--k', k); o.append(i); return k ? [' ', o] : [o]; }));
-    });
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return;
       e.target.classList.add(e.target.matches('.eng, .h2h, .wo, .mini') ? 'seen' : 'in');
       io.unobserve(e.target);
     }), { threshold: .12, rootMargin: '0px 0px -7% 0px' });
-    $$('.rv, .sh .tk, .sh h2, .pressg h2, .foot-h, .msd, .track, .eng, .h2h, .wo, .mini').forEach(n => io.observe(n));
+    $$('.msd, .eng, .h2h, .wo, .mini, .con').forEach(n => io.observe(n));
   })();
 
   /* ---------- Header and position ticks ---------- */
   (() => {
     const top = $('#top'), links = $$('.nav a'), keys = $$('.k4 a');
-    const secs = links.map(a => $(a.hash));
+    const secs = links.map(a => $(a.hash)), fin = $('#download');
     let busy = false;
     function run() {
       busy = false;
       const y = scrollY, mid = innerHeight * .4;
       top.classList.toggle('on', y > 40);
       let cur = -1;
-      secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= mid) cur = i; });
+      secs.forEach((s, i) => { if (s.getBoundingClientRect().top <= mid) cur = i; }); { const r = fin.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) cur = -1; } // the download is not one of them
       links.forEach((a, i) => {
-        const on = i === cur, tk = a.lastElementChild;
-        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-        const end = secs[i + 1] ? secs[i + 1].getBoundingClientRect().top : root.scrollHeight - y;
-        const p = on ? clamp((mid - secs[i].getBoundingClientRect().top) / Math.max(1, end - secs[i].getBoundingClientRect().top), 0, 1) : 0;
-        tk.style.setProperty('--n', on ? Math.min(5, 1 + Math.floor(p * 5)) : 0);
+        if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
       });
       let k = -1;
       keys.forEach((a, i) => { const b = $(a.hash).getBoundingClientRect(); if (b.top < innerHeight * .6 && b.bottom > innerHeight * .4) k = i; });
@@ -591,7 +626,7 @@
       if (calm.matches || n > 8) return;
       const s = el('div', inv ? 'spark inv' : 'spark');
       s.style.transform = `translate(${x}px, ${y}px)`;
-      s.style.setProperty('--a', pal(tint).a);
+      s.style.setProperty('--a', palOf(tint).a);
       for (let i = 0; i < 6; i++) {
         const c = el('i'), a = Math.PI * (1.08 + .84 * Math.random()), v = 40 + Math.random() * 62;
         c.style.cssText = `--x:${(Math.cos(a) * v).toFixed(1)}px;--y:${(Math.sin(a) * v * 1.3).toFixed(1)}px;--r:${(Math.random() * 240 - 120).toFixed(0)}deg`;
@@ -616,10 +651,10 @@
     addEventListener('keydown', e => {
       (caps[id(e)] || []).forEach(k => k.classList.add('dn'));
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('input:not([type=range]), textarea, dialog')) return;
-      const k = e.key.toLowerCase(), lane = 'dfjk'.indexOf(k);
+      const k = e.key.toLowerCase(), lane = (S7.on ? 'sdf_jkl' : 'dfjk').indexOf(k);
       if (k.length === 1 && lane >= 0 && road.visible()) road.strike(lane);
       else if (k === 'g') chart.press();
-      else if (k === 'l') skins.flip();
+      if (k === 'l') skins.flip();
     });
     addEventListener('keyup', e => (caps[id(e)] || []).forEach(k => k.classList.remove('dn')));
     addEventListener('blur', () => $$('#keys .dn').forEach(k => k.classList.remove('dn')));
@@ -633,12 +668,11 @@
     setTimeout(() => { m.textContent = ''; }, 1800);
   });
   // Nobody runs a Windows .exe on a phone: let them pass the link to their PC
-  const send = $('#send');
-  if (!fine.matches && (navigator.share || navigator.clipboard)) {
-    send.hidden = false;
+  if (!fine.matches && (navigator.share || navigator.clipboard)) for (const send of $$('[data-send]')) {
+    send.hidden = false; const says = $('span', send) || send;
     send.addEventListener('click', async () => {
       const url = location.href.split('#')[0];
-      try { if (navigator.share) await navigator.share({ title: 'DanOverlay', url }); else { await navigator.clipboard.writeText(url); send.textContent = 'Link copied'; } } catch { /* dismissed */ }
+      try { if (navigator.share) await navigator.share({ title: 'DanOverlay', url }); else { await navigator.clipboard.writeText(url); says.textContent = 'Link copied'; } } catch { /* dismissed */ }
     });
   }
   /* ---------- Changelog: versions on the left, the one you pick on the right ---------- */
@@ -646,11 +680,15 @@
     const box = $('.rels'), items = $$(':scope > details', box), wide = matchMedia('(min-width: 861px)');
     const nav = el('div', 'rel-nav'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Versions'); nav.setAttribute('aria-orientation', 'vertical');
     const tabs = items.map((d, i) => {
-      const s = $('summary', d), v = $('b', s).textContent, b = el('button', /^\d+\.0(\.0)?$/.test(v) ? 'major' : ''); b.type = 'button'; b.setAttribute('role', 'tab');
-      b.append(el('b', '', v), el('span', '', $('span', s).textContent)); nav.append(b);
-      const body = $(':scope > div', d), h = el('p', 'rel-h'); h.append(el('b', '', v), el('time', '', $('time', s).textContent)); body.prepend(h);
+      const s = $('summary', d), v = $('b', s).textContent, title = $('span', s).textContent, b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+      if (!i || v[0] !== $('summary b', items[i - 1]).textContent[0]) nav.append(el('p', 'era', `Version ${v[0]}`));
+      b.append(el('b', '', v), el('span', '', title)); nav.append(b);
+      const body = $(':scope > div', d), h = el('p', 'rel-h'), t = el('span'); t.append(title, el('time', '', $('time', s).textContent)); h.append(el('b', '', v), t);
+      // Each part (New, Fixed...) with its name at one side and its list at the other
+      for (const h4 of $$(':scope > h4', body)) { const g = el('div', 'grp'), r = el('div'); let n = h4.nextSibling; h4.before(g); while (n && !(n.nodeType === 1 && n.matches('h4, .links'))) { const q = n.nextSibling; r.append(n); n = q; } g.append(h4, r); }
+      body.prepend(h);
       const foot = el('p', 'rel-f');
-      for (const [k, label] of [[i - 1, 'Newer'], [i + 1, 'Older']]) if (items[k]) { const n = el('button', '', `${label}: ${$('b', items[k]).textContent}`); n.type = 'button'; n.addEventListener('click', () => { go(k); box.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }); foot.append(n); }
+      for (const [k, label] of [[i - 1, 'Newer'], [i + 1, 'Older']]) { if (!items[k]) { foot.append(el('span')); continue; } const n = el('button', '', `${label}: ${$('summary b', items[k]).textContent}`); n.type = 'button'; n.addEventListener('click', () => { go(k); box.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); }); foot.append(n); }
       body.append(foot);
       b.addEventListener('click', () => go(i));
       b.addEventListener('keydown', e => { const k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (k) { e.preventDefault(); const n = (i + k + items.length) % items.length; go(n); tabs[n].focus({ preventScroll: true }); } });
@@ -665,7 +703,7 @@
     const sync = () => { if (wide.matches) go(Math.max(0, items.findIndex(d => d.open))); };
     wide.addEventListener('change', sync);
     go(0);
-    return { go: d => { const i = items.indexOf(d); d.closest('.fold').open = true; const n = wide.matches && i >= 0 ? box : d; if (n === box) go(i); else d.open = true; n.scrollIntoView(); return n; } };
+    return { go: d => { const i = items.indexOf(d); const n = wide.matches && i >= 0 ? box : d; if (n === box) go(i); else d.open = true; n.scrollIntoView(); return n; } };
   })();
 
   /* ---------- Links into something folded open it first ---------- */
@@ -688,8 +726,8 @@
   });
 
   /* ---------- The two downloads, the visitor's system first ---------- */
-  for (const a of $$('[data-dl]')) { const f = REL[a.dataset.dl]; a.href = REL.base + f.file; $('small', a).textContent = `${f.needs}, ${f.size}`; }
-  if (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) { const [w, l] = $$('#dl .dl-n'); l.after(w); w.style.setProperty('--s', -1); l.style.setProperty('--s', 1); }
+  for (const a of $$('[data-dl]')) { const f = REL[a.dataset.dl]; a.href = REL.base + f.file; a.title = `${f.needs}, ${f.size}`; const t = $('small', a); if (t) t.textContent = a.title; }
+  if (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) { const [w, l] = $$('#dl .dl-n'); l.after(w); w.style.setProperty('--s', -1); l.style.setProperty('--s', 1); const [x, y] = $$('#hi-d .btn'); y.after(x); x.classList.add('btn-g'); y.classList.remove('btn-g'); $('span', y).textContent = 'Download for Linux'; $('span', x).textContent = 'Windows'; }
 
   const openHash = () => { const d = location.hash.startsWith('#cl-') && document.getElementById(location.hash.slice(1)); return d ? rel.go(d) : null; };
   addEventListener('hashchange', openHash);
@@ -700,6 +738,23 @@
     again();
   }
   { let n = openHash(); if (!n && location.hash.length > 1) { try { n = $(location.hash); } catch { /* not one of ours */ } const box = n && (n.matches('.fold') ? n : n.closest('.fold')); if (box) box.open = true; else n = null; } if (n) hold(n); }
+
+  /* ---------- A map dropped on the page goes to the test page, and is read there ----------
+     It waits in the browser's own store on the way: nothing leaves this computer */
+  (() => {
+    const zone = $('#test'), input = $('#tb-f input'), says = $('#tb-s'); let deep = 0;
+    async function hand(files) {
+      const list = [...files].filter(f => /\.(osu|osz|zip|sm|ssc)$/i.test(f.name)); if (!list.length) { says.textContent = 'That is not a map. It has to be an .osu, an .osz, an .sm or a .zip with maps inside.'; return; }
+      says.textContent = `Taking ${list[0].name} to the test page…`;
+      try { await caches.delete('hand-over'); const c = await caches.open('hand-over'); await Promise.all(list.map((f, i) => c.put(`/hand-over/${i}/${encodeURIComponent(f.name)}`, new Response(f)))); location.href = 'try.html#dropped'; }
+      catch { location.href = 'try.html'; }
+    }
+    input.addEventListener('change', () => hand(input.files));
+    zone.addEventListener('dragenter', e => { e.preventDefault(); deep++; zone.classList.add('over'); });
+    zone.addEventListener('dragleave', () => { if (--deep <= 0) { deep = 0; zone.classList.remove('over'); } });
+    zone.addEventListener('dragover', e => e.preventDefault());
+    zone.addEventListener('drop', e => { e.preventDefault(); deep = 0; zone.classList.remove('over'); hand(e.dataTransfer.files); });
+  })();
 
   reading.open();
 })();

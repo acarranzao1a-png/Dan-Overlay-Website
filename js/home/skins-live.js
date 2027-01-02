@@ -100,7 +100,7 @@ window.DanSkins = (() => {
     addEventListener('message', e => {
       if (!frame || e.source !== frame.contentWindow || e.data?.skin !== 'ready') return;
       if (S[cur].n === 16) try { frame.contentDocument.querySelector('.kl').style.background = 'none'; } catch { /* opened from a folder, a page cannot reach into its frames */ }
-      own = true; tell({ calm: calm(), open: S[cur].L[lay][0] === 'expanded', form: S[cur].n === 16 ? S[cur].L[lay][0] : '' }); size(); send(true); tell({ run: on });
+      own = true; tell({ calm: calm(), open: S[cur].L[lay][0] === 'expanded', form: S[cur].n === 16 ? S[cur].L[lay][0] : '' }); size(); send(true); tell({ run: on && !calm() });
     });
     let sent = 0;
     async function send(now) {
@@ -349,10 +349,10 @@ window.DanSkins = (() => {
       show, names: S.map(s => s.name),
       layout: () => S[cur].L[lay], layouts: () => S[cur].L.length,
       cycle() { if (cur < 0 || S[cur].L.length < 2) return false; lay = (lay + 1) % S[cur].L.length; layout(); return true; },
-      feed(d) { D = d; song = 0; ni = 0; if (S[cur]?.src) { if (on) send(); else late = true; return; } if (on || !doc) paint(); else late = true; go(); },
+      feed(d) { D = d; song = 0; ni = 0; if (S[cur]?.src) { if (on) send(calm()); else late = true; return; } if (on || !doc) paint(); else late = true; go(); },
       run(v) {
         on = v;
-        if (S[cur]?.src) { if (v && late) { late = false; send(); } tell({ run: v }); return; }
+        if (S[cur]?.src) { if (v && late) { late = false; send(); } tell({ run: v && !calm() }); return; }
         doc?.documentElement.classList.toggle('off', !v);
         if (!v) { cancelAnimationFrame(raf); raf = 0; return; }
         if (late) { late = false; paint(); }

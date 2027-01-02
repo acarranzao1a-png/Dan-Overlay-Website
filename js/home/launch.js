@@ -12,25 +12,30 @@
 
   const trip = $('#hero'), film = $('#film'), end = $('#download'), fin = $('#fin'), line = $('.song'), BT = $$('.bt', film), NAME = BT.map(b => b.dataset.n), N = BT.length;
   const cv = $('#bg'); let G = window.DAN.world(cv); if (!G) root.classList.add('flat');
+  const PLACES = [['gallery', '#gallery'], ['test', '#test'], ['benchmarks', '#benchmarks'], ['seven', '#seven'], ['more', '#more'], ['changelog', '#changelog'], ['credits', '#credits']].map(([n, q]) => [n, $(q)]);
   const at = n => NAME.indexOf(n), LOOK = .0112, GATE = 8.4; // units of road per ms of song, and between one stop and the next
 
   /* ---------- What each stop looks like ----------
      hy horizon, jy the line, lw lane (all as shares), cx road, amp hills, dim, blue and warm light, road, flow of the song */
   const BASE = { hy: .53, jy: .86, lw: 1, cx: .5, amp: 3.6, inn: 2.6, off: 9, dim: 1, blue: 1, warm: .8, road: 1, flow: .22 };
   const CAM = {
-    title: {}, isor: { hy: .72, jy: .94, warm: 1, amp: 4.4, flow: .3 }, plays: { hy: .47, jy: .84, lw: 1.42, amp: 3, flow: .8 },
+    title: { hy: .5, warm: 1, cx: .7, lw: 1.18, jy: .84 }, isor: { hy: .72, jy: .94, warm: 1, amp: 4.4, flow: .5 },
     dan: { hy: .33, jy: .755, lw: .94, amp: 1.7, warm: .6, flow: .8, dim: .5 },
-    covered: { flow: .72 }, inside: { flow: .72 }, stream: { hy: .5, dim: .6, warm: .5, road: .35, flow: .6 }, window: { hy: .5, dim: .6, warm: .5, road: .35, flow: .6 },
-    linux: { hy: .42, jy: .9, lw: 1.1, flow: .42, warm: 1, road: .8 }, heavy: { hy: .64, jy: .92, amp: 4, warm: .5, flow: .2 }, light: { hy: .64, jy: .92, amp: 4, warm: 1.1, flow: .4 },
+    covered: { flow: .72 }, inside: { flow: .72 }, stream: { hy: .5, dim: .6, warm: .5, road: .35, flow: .6 },
+    linux: { hy: .42, jy: .9, lw: 1.1, flow: .42, warm: 1, road: .8 }, light: { hy: .64, jy: .92, amp: 4, warm: 1.1, flow: .4 },
     mid: { hy: .2, jy: 1.1, lw: 1.2, amp: 1.9, inn: -1, off: .5, dim: .5, blue: .55, warm: 0, road: 0, flow: .1 },
+    // Behind each section, another look at the same land: it gets darker on the way down, and the credits are already at night
+    gallery: { hy: .40, amp: 3.1, inn: .4, off: 5, dim: .62, blue: .8, warm: .5, flow: .2 }, test: { hy: .70, amp: 4.6, inn: 1, off: 6, dim: .66, blue: .9, warm: .6, flow: .3 },
+    benchmarks: { hy: .14, amp: 1.7, dim: .5, blue: .6, warm: .1, flow: .12 }, seven: { hy: .56, amp: 3.4, inn: .6, off: 6, dim: .6, blue: .5, warm: .85, flow: .25 },
+    more: { hy: .22, amp: 1.9, dim: .46, blue: .5, warm: .1 }, changelog: { hy: .78, amp: 2.4, dim: .5, blue: .6, warm: .22, flow: .15 }, credits: { hy: .90, amp: 2.2, inn: 1, off: 5, dim: .8, blue: .55, warm: .4, flow: .2 },
     end: { hy: .43, jy: .77, lw: 3, amp: 1.35, inn: 2.3, off: 6, warm: 1.25, flow: .3 },
   };
   // What is written on the road, half way to the next stop
-  const SIGN = { isor: 'NEW ENGINE', plays: 'HOW?', dan: 'YOUR MAP', covered: 'YOUR GAME', linux: 'LINUX', heavy: 'MEMORY' };
+  const SIGN = { dan: 'Your map', isor: 'How?', covered: 'Your game', linux: 'A window', light: 'Memory' };
   const DISTROS = ['Fedora', 'Bazzite', 'Ubuntu', 'Mint', 'Debian', 'Arch'];
 
   let W = 1, H = 1, HL = 1, phone = false, step = 1, y0 = 0, y1 = 0, lane = 100, scale = 1;
-  let P = 0, p = 0, b = 0, zone = '', raf = 0, last = 0, alive = performance.now(), go = 1, first = true, now = 0;
+  let P = 0, p = 0, b = 0, zone = '', spot = 'gallery', raf = 0, last = 0, alive = performance.now(), go = 1, first = true, now = 0;
   const INK = [.965, .937, .91], NIGHT = [.012, .02, .045], STEEL = [.52, .6, .72];
   let A = rgb('#ff6a3d'), B = rgb('#1f8fe6'), NN = rgb('#050a18'), WN = rgb('#d3164f'), CY = rgb('#12acd8'), At = A, Bt = B, Nt = NN, Wt = WN, Ct = CY;
 
@@ -46,16 +51,21 @@
 
   /* ---------- The song ---------- */
   let notes = [], len = 1, bar = [0, 348], song = 900, gi = 0, rate = 1.1, rush = 0, kick = 0, Z = 0;
-  const lit = [0, 0, 0, 0], LOOP = 16400, wrap = i => ((i % len) + len) % len, time = i => Math.floor(i / len) * LOOP + notes[wrap(i)].t;
+  // Four lanes or seven, in the same road
+  let LN = 4, lanes = 1, next_ = null; const X0 = l => -2 + l * 4 / LN, LW = () => 4 / LN, KEYS = { 4: 'DFJK', 7: 'SDF_JKL' }, colour = l => LN === 7 ? [INK, A, INK, CY, INK, A, INK][l] : l % 3 ? INK : A;
+  const lit = [0, 0, 0, 0, 0, 0, 0], LOOP = 16400, wrap = i => ((i % len) + len) % len, time = i => Math.floor(i / len) * LOOP + notes[wrap(i)].t;
   const seek = () => { if (!notes.length) return; gi = Math.floor(song / LOOP) * len; while (time(gi) <= song) gi++; };
   const waves = new Float32Array(16), sparks = []; let wi = 0, wj = 0;
   if (calm) { $('#gv-n').textContent = '0684210'; $('#gv-a').textContent = '99.12%'; $('#gv-k').textContent = '128'; $('#gv-j').textContent = 'PERFECT'; }
   const wave = (x, d, s) => { const i = s > .7 ? (wi = (wi + 1) % 2) : 2 + (wj = (wj + 1) % 2); waves.set([x, d, .1, s], i * 4); };
   const burst = (x0, x1, y, d, n, c, v = 1) => { for (let i = 0; i < n && sparks.length < 150; i++) sparks.push({ x: mix(x0, x1, Math.random()), y, d, vx: (Math.random() - .5) * 3.4 * v, vy: (1.6 + Math.random() * 3) * v, vd: Math.random() * 2.2, e: 0, c: i % 3 ? c : INK, s: .035 + Math.random() * .045 }); };
-  function hit(l, s = 1, quiet = deck.song) { // quiet: the wave is not its business
+  const gem = $('#h1 .dm'); let beaten = 0;
+  const pulse_ = s => { if (!gem?.animate || calm || ql > 1 || now - beaten < 130) return; beaten = now; gem.animate([{ transform: `scale(${1 + .32 * s})` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .7, .3, 1)' }); };
+  function hit(l, s = 1, quiet = deck.song) {
+    if (!b && zone === 'trip') pulse_(Math.min(1.2, s)); // quiet: the wave is not its business
     lit[l] = Math.max(lit[l], s); if (calm) return;
-    const flat = X.flat > .5; if (!flat || rect.w.x > W * .6) burst(l - 1.9, l - 1.1, .05, 0, s > 1 ? 14 : flat ? 2 : 4, l % 3 ? INK : A, s > 1 ? 1.5 : .8);
-    if (!flat && !quiet) wave(l - 1.5, 0, s > 1 ? 1.3 : .34);
+    const flat = X.flat > .5; if (!flat || rect.w.x > W * .6) burst(X0(l) + .1 * LW(), X0(l) + .9 * LW(), .05, 0, s > 1 ? 14 : flat ? 2 : 4, colour(l), s > 1 ? 1.5 : .8);
+    if (!flat && !quiet) wave(X0(l) + LW() / 2, 0, s > 1 ? 1.3 : .34);
     score(l);
   }
 
@@ -80,7 +90,7 @@
   function beat(e) { if (!deck.song || X.flat > .5 || cam.road && cam.road.x < .3) return; const s = e[1] / 9; if (s > .5) kick = Math.max(kick, .42 * s); wave(mid4(e), 0, s > .5 ? .75 + .55 * s : .2 + .3 * Math.max(s, e[2] / 9)); }
   function tap(e, v) { if (!deck.song || deck.show < .5) return; const s = .55 + .5 * Math.max(e[1], e[2]) / 9; for (const l of keysOf(e)) if (e.x !== v.run) hit(l, s, true); }
   // Which notes are on the road. From the stop where you pick a map until its game is out of sight, that map's
-  const MINE = new Set(['dan', 'covered', 'inside', 'stream', 'window']);
+  const MINE = { has: n => LN === 7 || n === 'dan' || n === 'covered' || n === 'inside' || n === 'stream' };
   function deal(dt, move, wants) {
     if (deck.song) deck.slip += move; deck.still = Math.abs(P - p) < .004 && Math.abs(rush) < .03 ? deck.still + dt : 0;
     const change = wants !== deck.song, late = deck.song && Math.abs(deck.slip) > .02 && deck.still > 60;
@@ -90,7 +100,7 @@
   /* ---------- What the game writes over its notes ---------- */
   const gvS = $('#gv-s'), gvC = $('#gv-c'), gvN = $('#gv-n'), gvA = $('#gv-a'), gvK = $('#gv-k'), gvJ = $('#gv-j'); let pts = 0, combo = 0, acc = [], said = 0, seq = 0;
   function score() {
-    const n = NAME[b]; if (zone !== 'trip' || b < at('covered') || b > at('window')) return;
+    const n = NAME[b]; if (zone !== 'trip' || b < at('covered') || b > at('stream')) return;
     const miss = n === 'covered' && X.old > .5 && Math.sin(++seq * 91.7) > -.25; combo = miss ? 0 : combo + 1; pts += miss ? 0 : 320 + Math.min(combo, 100) * 3; acc.push(+!miss); if (acc.length > 70) acc.shift();
     if (now - said < 80 && !miss) return; said = now;
     gvN.textContent = String(pts % 1e7).padStart(7, '0'); gvA.textContent = (acc.reduce((a, c) => a + c, 0) / acc.length * 100).toFixed(2) + '%'; gvA.classList.toggle('bad', miss);
@@ -98,7 +108,7 @@
   }
 
   /* ---------- What travels in front: the overlay, OBS, two windows ---------- */
-  const obs = $('#obs'), gw = $('#gw'), ovl = $('#ovl'), flip = $('#ovl-c'), chat = $('#chat');
+  const obs = $('#obs'), ovl = $('#ovl'), flip = $('#ovl-c'), chat = $('#chat');
   const rect = {}, card = {}; let R = {}, K = {}, F = null, was = {};
   const put = (n, k, x, y, s, r = 0) => { const t = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})${r ? ` rotate(${r.toFixed(2)}deg)` : ''}`; if (was[k] !== t) { was[k] = t; n.style.transform = t; } };
 
@@ -110,17 +120,13 @@
     const gh = phone ? W * .56 : Math.min((oh - 38) * (oh > 330 ? .76 : .97), (W * .9 - talk) * .56), gwid = phone ? W * .9 : gh / .5625, ow = gwid + talk + (phone ? 20 : 28), ox = (W - ow) / 2, ph = phone ? Math.min(oh, gh + 38 + 190) : oh;
     F = { obs: [ox, top, ow, ph], in: { x: ox + (phone ? 10 : 14), y: top + 38, w: gwid, h: gh } };
     Object.assign(obs.style, { width: ow + 'px', height: ph + 'px' }); obs.style.setProperty('--ph', gh + 'px'); obs.style.setProperty('--chat', talk + 'px');
-    // Two windows: the game and the overlay's own
-    const t2 = head('window') + 24, lw2 = phone ? Math.min(W * .8, (H - 64 - t2 - 80) / 1.1125) : Math.min(W * .42, (low - t2) * 1.3), gh2 = lw2 * .5625, cy = phone ? t2 + 28 + gh2 / 2 : t2 + (low - t2) * .5;
-    F.gw = { x: phone ? (W - lw2) / 2 : W * .49 - lw2, y: cy - gh2 / 2 + 8, w: lw2, h: gh2 }; gw.style.width = lw2 + 'px'; gw.style.height = gh2 + 36 + 'px';
     const t0 = head('covered') + 20, w0 = phone ? W * .86 : Math.min(W * .46, (low - t0 - 30) * 1.72), side = W / 2 - 2 * laneFlat({ w: W, h: HL });
     F.old = { w: w0, h: w0 * .55, x: W / 2, y: t0 + 34 + (low - t0 - 34) / 2 };
-    R = { full, stream: F.in, window: F.gw, gone: { ...F.gw, y: H * 1.25 } };
+    R = { full, stream: F.in, gone: { ...F.in, y: H * 1.25 } };
     const iw = phone ? Math.min(W * .74, 330) : Math.min(side * .8, 520), lx = phone ? W * .88 : Math.min(W * .4, (low - head('linux') - 50) * 1.7);
     K = {
       covered: { x: W / 2, y: F.old.y, w: w0 }, inside: { x: phone ? W / 2 : W - side / 2, y: phone ? head('inside') + 20 + iw * .275 : H * .56, w: iw },
       stream: { x: F.in.x + F.in.w * (phone ? .22 : .205), y: F.in.y + F.in.h * .3, w: F.in.w * .37 },
-      window: { x: phone ? W * .5 : W * .525 + W * .2, y: phone ? F.gw.y + F.gw.h + 44 + lw2 * .275 : cy + 8, w: phone ? lw2 : Math.min(W * .38, lw2 * .98) },
       linux: { x: W / 2, y: head('linux') + 50 + (low - head('linux') - 50) * .47, w: lx }, away: { x: W / 2, y: H * 1.5, w: lx }, above: { x: W / 2, y: -H * .6, w: w0 },
     };
     crack();
@@ -159,7 +165,7 @@
   const pile = Array.from({ length: 272 }, (_, i) => { const r = Math.sin(i * 127.1) * 43758.5, q = r - Math.floor(r), s = Math.sin(i * 311.7) * 24634.6, u = s - Math.floor(s); return { c: i % 17, r: Math.floor(i / 17), q, u }; });
   { const order = [...pile].sort((a, c) => Math.hypot(a.c - 8, (a.r - 7.5) * 1.6) - Math.hypot(c.c - 8, (c.r - 7.5) * 1.6)); order.forEach((n, i) => { n.k = i < 75 ? i : -1; }); }
   function wall() {
-    const top = headOf('heavy') + 20, low = H - (phone ? 136 : 118), room = low - top, gw_ = Math.min(W * (phone ? .92 : .62), room * 2.3), u = gw_ / 17, v = Math.min(u * .56, room / 16.4), cx = W / 2, cy = top + room * .5, { as, ink, plate } = G; as(0, 1);
+    const top = headOf('light') + 20, low = H - (phone ? 136 : 118), room = low - top, gw_ = Math.min(W * (phone ? .92 : .62), room * 2.3), u = gw_ / 17, v = Math.min(u * .56, room / 16.4), cx = W / 2, cy = top + room * .5, { as, ink, plate } = G; as(0, 1);
     for (const n of pile) {
       // they rain into place, column by column
       const t = clamp(X.wall * 1.9 - (15 - n.r) * .039 - n.q * .28 - .05), a = land(clamp(t)); if (t <= 0) continue;
@@ -180,22 +186,22 @@
     const { lie, stand, as, ink, words } = G; if (o < .01) return; as(0, 0);
     const near = view.q[0] > .01 ? -2.7 : -3, dep = i => near + (far - near) * (i / ROWS) ** 1.7, gone = d => Math.max(0, 1 - (Math.max(0, d) / far) ** 1.4), strip = (x0, x1, y, c, a, far_ = c) => { for (let i = ROWS; i--;) { const q = dep(i), r = dep(i + 1), at = d => ink(far_ === c ? c : tone(c, far_, clamp(d / 11)), a * o * gone(d)); lie(x0, x1, q, r, y, at(q), at(r)); } };
     strip(-2.02, 2.02, 0, NIGHT, .86);
-    for (let l = 0; l < 4; l++) if (lit[l] > .02) lie(l - 2, l - 1, 0, 7, .002, ink(l % 3 ? tone(A, INK, .45) : A, .42 * lit[l] * o), ink(WN, 0));
-    for (const x of [-1, 0, 1]) strip(x - .008, x + .008, .003, INK, .2);
+    for (let l = 0; l < LN; l++) if (lit[l] > .02) lie(X0(l), X0(l + 1), 0, 7, .002, ink(LN === 7 ? tone(A, colour(l), .6) : l % 3 ? tone(A, INK, .45) : A, .42 * lit[l] * o), ink(WN, 0));
+    for (let l = 1; l < LN; l++) strip(X0(l) - .008, X0(l) + .008, .003, INK, .2 * lanes);
     for (const x of [-2.02, 2.02]) { strip(x - .07, x + .07, .003, A, .15, WN); strip(x - .017, x + .017, .004, A, .95, WN); }
     const pace = paceOf(), V = deck.song && deck.v[0], [bo, bl] = V ? [V.first, 60000 / V.bpm] : bar, at_ = V ? V.t * 1000 : song, U = V ? pace / 1000 : LOOK, T4 = bl * 4; for (let k = Math.ceil((at_ - bo) / T4), i = 0; i < 12; i++, k++) { const d = (bo + k * T4 - at_) * U - deck.slip; if (d > far) break; if (d > near) lie(-2, 2, d - .012, d + .012, .003, ink(INK, .15 * o * gone(d) * deck.show)); }
     // keys
-    for (let l = 0; l < 4; l++) {
-      const x = l - 2, k = lit[l]; as(0, 0); lie(x + .06, x + .94, -.82, -.2, .003, ink(INK, .2 * o)); lie(x + .075, x + .925, -.805, -.215, .004, ink(tone(NIGHT, l % 3 ? INK : A, .07 + .85 * clamp(k)), o));
-      const g = words['DFJK'[l]]; if (g) { as(2, 0); const w = .15 * g[4]; const c = ink(k > .4 ? [.08, .05, .03] : INK, .82 * o); G.plate([x + .5 - w, .006, -.66], [x + .5 + w, .006, -.66], [x + .5 - w, .006, -.36], [x + .5 + w, .006, -.36], c, c, g[0], g[3], g[2], g[1]); }
+    for (let l = 0, u = LW(); l < LN; l++) {
+      const x = X0(l), k = lit[l]; as(0, 0); lie(x + .06 * u, x + .94 * u, -.82, -.2, .003, ink(INK, .2 * o)); lie(x + .06 * u + .015, x + .94 * u - .015, -.805, -.215, .004, ink(tone(NIGHT, colour(l), .07 + .85 * clamp(k)), o));
+      const g = words[KEYS[LN][l]], c = ink(k > .4 ? [.08, .05, .03] : INK, .82 * o * lanes); if (g) { as(2, 0); const w = .15 * g[4] * Math.min(1, u * 1.25), h = .3 * Math.min(1, u * 1.25), m = x + u / 2; G.plate([m - w, .006, -.51 - h / 2], [m + w, .006, -.51 - h / 2], [m - w, .006, -.51 + h / 2], [m + w, .006, -.51 + h / 2], c, c, g[0], g[3], g[2], g[1]); } else lie(x + u * .28, x + u * .72, -.56, -.5, .006, c);
     }
     // notes and signs, far ones first
     const signs = []; if (view.signs) for (let i = b; i < Math.min(N - 1, b + 1); i++) { const s = SIGN[NAME[i + 1]], d = (i + .5 - p) * GATE - lean; if (s && d > -1.2 && d < far) signs.push([d, s]); }
     signs.sort((a, c) => a[0] - c[0]);
     const note = (l, d, hold) => {
       while (signs.length && signs[signs.length - 1][0] > d) sign(...signs.pop(), far, o);
-      const a = clamp((far - d) / (far * .3)) * o * deck.show, c = l % 3 ? INK : A, x = l - 1.93, q = x + .86, s = tone(c, NIGHT, .6), h = .12; as(0, 0);
-      if (hold) lie(x + .14, q - .14, d, Math.min(far, d + hold), .02, ink(c, .4 * a));
+      const a = clamp((far - d) / (far * .3)) * o * deck.show * lanes, c = colour(l), u = LW(), x = X0(l) + .07 * u, q = x + .86 * u, s = tone(c, NIGHT, .6), h = .12; as(0, 0);
+      if (hold) lie(x + .14 * u, q - .14 * u, d, Math.min(far, d + hold), .02, ink(c, .4 * a));
       if (d < 11 && !view.small) { as(1, 0); lie(x - .22, q + .22, d - .32, d + .55, .005, ink(c, .17 * a)); as(0, 0); }
       stand(x, q, 0, h, d, ink(tone(c, NIGHT, .72), a), ink(s, a)); lie(x, q, d, d + .3, h, ink(c, a)); lie(x, q, d + .245, d + .3, h + .002, ink([1, 1, 1], .4 * a));
     };
@@ -217,11 +223,12 @@
 
   /* ---------- One frame ---------- */
   const cam = {}, mouse = [0, 0, 0], ptr = { x: 0, y: 0, on: 0 };
+  // The name, where the heading is. It rises from behind the line of the horizon, and sets when you leave
   const persp = c => { const jy = c.jy * H, hy = c.hy * H, l = lane * c.lw * (1 + .05 * kick), q = .26; return { p: [c.cx * W, jy + kick * 7, l, (jy - hy) * q], q: [q, sway * W * .05, bend, 0], glow: [c.cx * W + sway * W * .03, hy, c.blue, c.warm * (1 + .1 * ear.now[0] + .4 * ear.now[1]) + kick * .4] }; };
   const flatly = r => { const l = laneFlat(r); return { p: [r.x + r.w / 2, r.y + r.h * .82, l, r.h * .085], q: [0, 0, 0, 0], glow: [r.x + r.w / 2, r.y + r.h * .5, .8, 0] }; };
-  let sway = 0, swayT = 0, bend = 0, seen = 0, late = 0, lean = 0, idle = 0;
+  let sway = 0, swayT = 0, bend = 0, lean = 0, idle = 0;
   function view(r, v, o) {
-    const e = { ...r, ...v, z: Z, t: calm ? 3 : now / 1000, stars: Math.min(1, .3 + .7 * o.dim), ear, a: A, b: B, n: NN, w3: WN, c3: CY, body: zone === 'mid' ? .42 : 1, land: o.land, cell: o.cell, dim: o.dim, mouse: o.mouse || [0, 0, 0], waves: o.waves || QUIET };
+    const e = { ...r, ...v, z: Z, t: calm ? 3 : now / 1000, stars: Math.min(1, .3 + .7 * o.dim) * (zone === 'mid' && spot !== 'credits' ? .8 : 1), ear, a: A, b: B, n: NN, w3: WN, c3: CY, body: zone === 'mid' ? .42 : 1, land: o.land, cell: o.cell, dim: o.dim, mouse: o.mouse || [0, 0, 0], waves: o.waves || QUIET };
     G.begin(); road(o.road, o.far, { q: v.q, signs: o.signs, names: o.names, small: o.small }); if (o.more) o.more(); G.paint(e);
   }
   const QUIET = new Float32Array(16), FAR = 20;
@@ -229,7 +236,7 @@
   function draw() {
     if (!G) return; if (!fresh) sizeNow();
     const c = {}; for (const k in cam) c[k] = cam[k].x;
-    const back = persp(c), r = { x: rect.x.x, y: rect.y.x, w: rect.w.x, h: rect.h.x }, whole = r.w > W - 1 && r.h > H - 1 && Math.abs(r.x) < 1, inn = zone === 'trip' && r.y < H && b >= at('covered') - 1 && b <= at('linux'), cell = phone ? 12 : W > 2200 ? 19 : 15;
+    const back = persp(c), r = { x: rect.x.x, y: rect.y.x, w: rect.w.x, h: rect.h.x }, whole = r.w > W - 1 && r.h > H - 1 && Math.abs(r.x) < 1, inn = zone === 'trip' && r.y < H && b >= at('covered') - 1 && b <= at('linux'), cell = (phone ? 12 : W > 2200 ? 19 : 15) * QL[ql].cell;
     const m = soft(X.flat), alone = zone !== 'trip' || !inn || whole;
     const extra = () => { if (X.old > 0 && X.broke < 1 && F) oldWindow(); if (X.wall > 0) wall(); };
     // pointer: where it falls on the ground
@@ -247,13 +254,11 @@
     if (!F) return;
     const r = { x: rect.x.x, y: rect.y.x, w: rect.w.x, h: rect.h.x }, on = zone === 'trip', n = NAME[b], s = r.w / R.stream.w;
     // OBS comes in with the game as the camera steps back, and falls out of the way
-    const near = on && (n === 'stream' || n === 'inside' && r.w < W - 2), o = card.obs ? card.obs.x : 0;
-    show(obs, on && (near || o > .01)); if (on && (near || o > .01)) { const k = n === 'window' ? 1 : s; put(obs, 'obs', F.obs[0] + (n === 'window' ? 0 : r.x - R.stream.x - (F.obs[0] - R.stream.x) * (1 - k)), F.obs[1] + (n === 'window' ? (1 - o) * H * .9 : r.y - R.stream.y - (F.obs[1] - R.stream.y) * (1 - k)), k); }
-    const g = card.gw ? card.gw.x : 0; show(gw, on && g > .01); if (g > .01) { const k = r.w / R.window.w; gw.style.opacity = g.toFixed(2); put(gw, 'gw', r.x, r.y - 36 * k, k); }
+    const near = on && (n === 'stream' || n === 'inside' && r.w < W - 2 || n === 'linux' && r.y < H && r.w < W - 2); show(obs, near); if (near) put(obs, 'obs', F.obs[0] + r.x - R.stream.x - (F.obs[0] - R.stream.x) * (1 - s), F.obs[1] + r.y - R.stream.y - (F.obs[1] - R.stream.y) * (1 - s), s);
     // what the game writes, at the size of the game
-    const game = on && (n === 'covered' || n === 'inside' || n === 'stream' || n === 'window') && X.flat > .6, z = laneFlat({ w: r.w, h: Math.min(r.h, H) }) / laneFlat({ w: W, h: H }), zs = Math.max(z, phone ? .5 : z); show(gvS, game); show(gvC, game && n !== 'covered');
+    const game = on && (n === 'covered' || n === 'inside' || n === 'stream') && X.flat > .6, z = laneFlat({ w: r.w, h: Math.min(r.h, H) }) / laneFlat({ w: W, h: H }), zs = Math.max(z, phone ? .5 : z); show(gvS, game); show(gvC, game && n !== 'covered');
     if (game) { put(gvS, 'gs', r.x + (phone ? 14 : 26 * z + r.w * .012), r.y + Math.min(r.h, H) - 92 * zs - (r.w > W - 2 ? phone ? 60 : 24 : 0), zs); put(gvC, 'gc', r.x + r.w / 2, r.y + Math.min(r.h, H) * (phone && r.w > W - 2 ? .56 : .4), z); }
-    const v = card.w ? card.w.x : 1; show(ovl, on && b >= at('covered') && b <= at('heavy') && card.y.x < H * 1.4 && card.y.x > -H * .59);
+    const v = card.w ? card.w.x : 1; show(ovl, on && b >= at('covered') && b <= at('light') && card.y.x < H * 1.4 && card.y.x > -H * .59);
     put(ovl, 'ov', card.x.x - v / 2, card.y.x - v * .275 - (n === 'covered' ? (1 - X.old) * H * 1.2 : 0), v / W0); if (was.ry !== card.ry.x) { was.ry = card.ry.x; flip.style.transform = `rotateY(${card.ry.x.toFixed(1)}deg)`; }
   }
   // The big words: each one floats on its own (launch.css), and with music each beat is for the next one
@@ -274,35 +279,40 @@
     const ws = zone === 'trip' && ear.much ? WORDS[b] : null; if (moved && moved !== ws) { for (const w of moved) { w.style.scale = ''; w.e = w.s = 0; } } moved = ws; if (!ws) return;
     for (const w of ws) { w.e *= Math.exp(-dt / 230); w.s = mix(w.s || 0, w.e, 1 - Math.exp(-dt / 28)); w.style.scale = (1 + .006 * ear.now[1] + .042 * w.s).toFixed(4); }
   }
-  const W0 = 900; let dozing = false;
+  const W0 = 900; let dozing = false, resting = false, covered = 0;
+  const bar_w = () => { if (was.top !== scrollY) { was.top = scrollY; line.style.transform = `scaleX(${(scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4)})`; } };
 
   function frame(t) {
     raf = 0; if (document.hidden) return;
+    // Behind the long sections, a phone keeps the picture it has: nobody is looking at it, and reading should cost nothing
+    if (resting && !first) { turn(); if (zone === 'mid' && resting) return bar_w(); resting = false; last = 0; }
+    const cap = QL[ql].f; if (cap && last && t - last < cap - 6 && !first) { raf = requestAnimationFrame(frame); return; }
     // Nobody around: the road stops and only the stars go on, at a slower pace
     if (dozing && last && t - last < (ear.much ? 30 : 40) && !first) { raf = requestAnimationFrame(frame); return; }
-    if (zone === 'mid' && P === p && last && t - last < 30 && !first) { raf = requestAnimationFrame(frame); return; }
+    if (zone === 'mid' && P === p && last && t - last < (phone ? 46 : 30) && !first) { raf = requestAnimationFrame(frame); return; }
     const gap = t - (last || t), dt = Math.min(50, gap || 16); last = t; now = t; let live = false;
-    // A machine that cannot keep up gets fewer pixels, not fewer frames
-    if (!dozing && gap && gap < 48 && zone !== 'mid') { late = late * .96 + (gap > 24 ? 1 : 0) * .04; if (++seen > 70 && late > .42 && scale > .55) { scale = scale > .8 ? .75 : .55; seen = 0; late = 0; size(); } }
+    if (!dozing && gap && zone !== 'mid') sense(gap);
     if (Math.abs(P - p) > 1.6) p = P - Math.sign(P - p) * .7; const p0 = p; p = calm ? Math.round(P) : Math.abs(P - p) < .0006 ? P : p + (P - p) * (1 - Math.exp(-dt / 62)); if (p !== P) live = true;
-    turn(); const n = zone === 'trip' ? NAME[b] : zone, tgt = { ...BASE, ...CAM[n] };
-    if (phone) { tgt.lw *= n === 'end' ? .78 : n === 'plays' ? .86 : 1; if (n === 'dan') { tgt.hy = .56; tgt.jy = .81; } if (n === 'isor') { tgt.hy = .63; tgt.jy = .9; } } else if (n === 'dan' && W <= 1080) { tgt.cx = .32; tgt.hy = .36; }
+    turn(); const n = zone === 'trip' ? NAME[b] : zone, tgt = { ...BASE, ...CAM[n], ...(n === 'mid' ? CAM[spot] : null) };
+    if (phone) { tgt.lw *= n === 'end' ? .78 : 1; if (n === 'title') { tgt.cx = .5; tgt.hy = H < 720 ? .7 : .62; tgt.jy = .93; tgt.lw = .86; } if (n === 'dan') { tgt.hy = H < 720 ? .64 : .56; tgt.jy = .81; } if (n === 'isor') { tgt.hy = .63; tgt.jy = .9; } } else if (n === 'dan' && W <= 1080) { tgt.cx = .32; tgt.hy = .36; }
     const k = first || calm ? 1 : 1 - Math.exp(-dt / (n === 'mid' ? 260 : 210)); for (const q in tgt) { const s = cam[q] ||= { x: tgt[q] }, d = tgt[q] - s.x; if (Math.abs(d) > .0008) { s.x += d * k; live = true; } else s.x = tgt[q]; }
     for (const q in run) { const r = run[q]; r.t += dt; const u = clamp(r.t / r.ms); X[q] = mix(r.a, r.v, r.ease(u)); if (u >= 1) { X[q] = r.v; delete run[q]; } live = true; }
     // the song: its own pace, and what you scroll
     listen(dt); const rest = t - alive > 15000 && !heard; go = calm ? 0 : clamp(go + (rest ? -dt / 1400 : dt / 500)); rush *= Math.exp(-dt / 170); kick *= Math.exp(-dt / 150); if (Math.abs(rush) < .01) rush = 0; if (kick < .004) kick = 0;
     const ds = dt * cam.flow.x * go * (n === 'dan' ? rate / 1.1 : 1) + (p - p0) * GATE / LOOK + rush * dt, m = soft(X.flat); deal(dt, ((p - p0) * GATE + rush * dt * LOOK) * (MINE.has(n) ? 0 : 1), !!(heard && heard.voices.length && !MINE.has(n))); song += ds; Z += ds * LOOK * mix(1, .16, m); trip_ += ds * LOOK;
+    if (next_) { lanes -= dt / 170; if (lanes <= 0) { lanes = 0; notes = next_.list; len = notes.length || 1; bar = next_.bar || bar; LN = next_.n; next_ = null; lit.fill(0); seek(); } live = true; } else if (lanes < 1) { lanes = Math.min(1, lanes + dt / 260); live = true; }
     if (notes.length) { let q = 0; while (time(gi) <= song && q++ < 60) { const i = gi++; if (notes[wrap(i)].x !== i && !deck.song) hit(notes[wrap(i)].l, .8); } while (gi && time(gi - 1) > song && q++ < 200) gi--; }
-    for (let l = 0; l < 4; l++) lit[l] = lit[l] < .015 ? 0 : lit[l] * Math.exp(-dt / 110);
+    for (let l = 0; l < 7; l++) lit[l] = lit[l] < .015 ? 0 : lit[l] * Math.exp(-dt / 110);
     for (let i = 0; i < 16; i += 4) if (waves[i + 3] > .01) { waves[i + 1] -= ds * LOOK; waves[i + 2] += dt * .0088; waves[i + 3] *= Math.exp(-dt / 620); live = true; } else waves[i + 3] = 0;
     for (let i = sparks.length; i--;) { const s = sparks[i], h = dt / 1000; s.e += h / .62; s.vy -= 9 * h; s.x += s.vx * h; s.y = Math.max(0, s.y + s.vy * h); s.d += s.vd * h; if (s.e >= 1) sparks.splice(i, 1); }
     sway += (swayT - sway) * (1 - Math.exp(-dt / 260)); if (Math.abs(swayT - sway) > .002) live = true; bend = calm ? 0 : Math.sin(Z * .045) * .5 * (1 - m);
     if (F) {
-      const q = n === 'stream' ? R.stream : n === 'window' ? R.window : zone === 'trip' && b > at('window') ? R.gone : R.full; if (spring(rect, q, dt, q === R.full ? 11 : 8.5, .86)) live = true;
-      const c = K[n] || (b < at('covered') ? K.above : K.away); if (spring(card, { x: c.x, y: c.y, w: c.w, ry: n === 'linux' || n === 'heavy' || n === 'light' ? 180 : 0, obs: +(n === 'stream'), gw: +(n === 'window') }, dt, 9.5, .74)) live = true;
+      const q = n === 'stream' ? R.stream : zone === 'trip' && b > at('stream') ? R.gone : R.full; if (spring(rect, q, dt, q === R.full ? 11 : 8.5, .86)) live = true;
+      const c = K[n] || (b < at('covered') ? K.above : K.away); if (spring(card, { x: c.x, y: c.y, w: c.w, ry: n === 'linux' && (calm || Math.floor((t - came) / 3200) % 2) ? 180 : 0 }, dt, 9.5, .8)) live = true;
     }
     idle = b || p > .02 || zone !== 'trip' ? 0 : idle + dt; { const u = (idle - 2600) % 4400 / 1500; lean = calm || idle < 2600 || u > 1 ? 0 : 1.7 * Math.sin(Math.PI * u) ** 2; }
-    draw(); places(); pulse(dt); first = false; if (was.top !== scrollY) { was.top = scrollY; line.style.transform = `scaleX(${(scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4)})`; } live ||= sparks.length > 0 || lit.some(v => v) || kick > 0 || rush !== 0;
+    draw(); places(); pulse(dt); first = false; bar_w(); live ||= sparks.length > 0 || lit.some(v => v) || kick > 0 || rush !== 0;
+    if (zone !== 'mid') covered = t; resting = t - covered > 1500 && ql > 2 && !heard; if (resting) { last = 0; return; }
     dozing = !calm && (heard ? t - alive > 15000 : !(go > 0 || live)); if (!calm || live) raf = requestAnimationFrame(frame); else last = 0; if ((dozing || !raf) && !root.classList.contains('still')) root.classList.add('still');
   }
   const wake = () => { if (dozing) { dozing = false; root.classList.remove('still'); } if (raf) return; raf = requestAnimationFrame(frame); root.classList.remove('still'); }, touch = () => { alive = performance.now(); wake(); };
@@ -310,29 +320,30 @@
   /* ---------- From one stop to the next ---------- */
   // Someone going down in a hurry is not shown the words of every stop on the way, only those of the one where they slow down: those words are
   // huge, and drawing eleven screens of them at once is what made the page choke
-  let passing = false;
-  const dress = () => BT.forEach((n, i) => { n.classList.toggle('on', i === b && zone === 'trip' && !passing); n.classList.toggle('gone', i < b); n.inert = i !== b; });
+  let passing = false, came = 0;
+  const dress = () => BT.forEach((n, i) => { n.classList.toggle('on', i === b && zone === 'trip' && !passing); n.classList.toggle('gone', i < b); n.inert = i !== b; root.classList.toggle('at-start', zone === 'trip' && !b); });
   function turn() {
-    const y = scrollY, r = end.getBoundingClientRect(), z = y > y1 + H * .86 ? r.top < H * .6 && r.bottom > H * .4 ? 'end' : 'mid' : 'trip', on = fin.classList.contains('on'), here = r.top < H * (on ? .45 : .12); if (here !== on) finish(here);
+    const y = scrollY, r = end.getBoundingClientRect(), z = y > y1 + H * .34 ? r.top < H * .6 && r.bottom > H * .4 ? 'end' : 'mid' : 'trip', on = fin.classList.contains('on'), here = r.top < H * (on ? .45 : .12); if (here !== on) finish(here);
     if (z !== zone) { const was_ = zone; zone = z; dress(); root.classList.toggle('in-trip', z === 'trip'); root.classList.toggle('at-end', z === 'end'); to('sign', +(z === 'trip'), 200); arrive(was_ && !first); }
+    if (zone === 'mid') { let s = PLACES[0][0]; for (const [n, el_] of PLACES) if (el_.getBoundingClientRect().top < H * .55) s = n; if (s !== spot) { spot = s; covered = now; resting = false; } }
     if (zone !== 'trip') { passing = false; return; }
     const lag = Math.abs(P - p), hurry = !calm && !first && (passing ? lag > .1 : lag > .34); if (hurry !== passing) { passing = hurry; dress(); }
     let i = b; while (i < N - 1 && p > i + .51) i++; while (i > 0 && p < i - .51) i--;
     if (i === b && !first) return; const d = i - b, one = Math.abs(d) === 1 && !first && !calm; b = i; dress(); arrive(one, d); ticks(); document.dispatchEvent(new CustomEvent('beat', { detail: NAME[b] }));
   }
   function arrive(one, d = 1) {
-    const n = zone === 'trip' ? NAME[b] : zone, i = zone === 'trip' ? b : -1, game = i >= at('covered') && i <= at('window');
+    const n = zone === 'trip' ? NAME[b] : zone, i = zone === 'trip' ? b : -1, game = i >= at('covered') && i <= at('stream'); came = now;
     if (one && zone === 'trip') {
       rush = d > 0 ? 1.1 : -.9;
-      if (d > 0) { kick = 1; for (let l = 0; l < 4; l++) n === 'isor' ? setTimeout(() => { if (NAME[b] === 'isor') { hit(l, 1.4); kick = .8; wake(); } }, 210 + l * 95) : lit[l] = 1; if (n !== 'isor' && !game) { wave(0, 0, 1.4); burst(-2, 2, .1, 0, 34, A, 1.7); } }
+      if (d > 0) { kick = 1; for (let l = 0; l < 4; l++) n === 'isor' ? setTimeout(() => { if (NAME[b] === 'isor') { hit(LN === 7 ? l * 2 : l, 1.4); kick = .8; wake(); } }, 210 + l * 95) : lit[l] = 1; if (n !== 'isor' && !game) { wave(0, 0, 1.4); burst(-2, 2, .1, 0, 34, A, 1.7); } }
     }
     to('flat', +game, 620, soft);
     to('old', +(i >= at('covered') && (n === 'covered' || X.broke > 0 || run.broke || n === 'inside')), n === 'covered' ? 620 : 300, n === 'covered' ? land : soft, n === 'covered' && one ? 260 : 0);
     to('broke', +(i > at('covered')), i > at('covered') ? 1350 : 520, lin);
     if (n === 'inside' && one && d > 0) { kick = 1.3; combo = 0; }
-    to('wall', +(n === 'heavy' || n === 'light'), n === 'heavy' && d > 0 ? 1500 : 420, lin, n === 'heavy' && one ? 120 : 0); if (n === 'light') X.wall = 1, delete run.wall;
-    to('boom', +(n === 'light'), n === 'light' ? 1500 : 620, n === 'light' ? out : soft);
-    chat.classList.toggle('on', n === 'stream'); ovl.classList.toggle('framed', i >= at('window')); ovl.classList.toggle('picked', n === 'stream');
+    // All of it falls first, and a moment later most of it is gone
+    const falls = n === 'light' && one && d > 0; to('wall', +(n === 'light'), falls ? 1500 : 420, lin, falls ? 120 : 0); to('boom', +(n === 'light'), n === 'light' ? 1500 : 620, n === 'light' ? out : soft, falls ? 2100 : 0);
+    chat.classList.toggle('on', n === 'stream'); ovl.classList.toggle('framed', i >= at('linux')); ovl.classList.toggle('picked', n === 'stream');
     cueing();
   }
   function finish(on) {
@@ -352,10 +363,16 @@
   /* ---------- Size, input, start ---------- */
   // Changing the size of a canvas empties it, so it is done just before it is painted again and never in between
   function size() { fresh = false; }
+  /* How much this machine can do. It starts where it looks reasonable and goes down as soon as the frames say so: fewer pixels, shorter rays, fewer
+     stars, larger diamonds, and in the end fewer frames. What counts is the usual frame, not the worst one: a single long wait says nothing */
+  const QL = [{ s: 1, y: [19, 6], c: 1, cell: 1, f: 0 }, { s: .82, y: [15, 5], c: .7, cell: 1, f: 0 }, { s: .64, y: [12, 4], c: .5, cell: 1.25, f: 0 }, { s: .5, y: [10, 3], c: .3, cell: 1.5, f: 32 }, { s: .4, y: [8, 2], c: .15, cell: 2, f: 60 }];
+  let ql = 0, gaps = [], skip = 60, slowly = 0, was_slow = false; const last_ = QL.length - 1;
+  function level(n) { ql = Math.min(last_, n); const q = QL[ql]; scale = q.s; if (G) { G.steps = q.y; G.crowd = q.c; } gaps = []; skip = 12; root.classList.toggle('lite', ql > 1); if (root.classList.toggle('slow', ql > 2) !== was_slow) { was_slow = ql > 2; document.dispatchEvent(new Event('slow')); } try { sessionStorage.setItem('q', ql); } catch { /* private window */ } size(); }
+  function sense(gap) { if (skip) { skip--; return; } gaps.push(gap); if (gaps.length < 18) return; const m = [...gaps].sort((a, c) => a - c)[9]; gaps = []; slowly = m > Math.max(24, QL[ql].f * 1.4) ? slowly + 1 : 0; if (ql < last_ && slowly > (m > 45 ? 0 : 2)) { slowly = 0; level(ql + (m > 90 ? 3 : m > 45 ? 2 : 1)); } }
   function sizeNow() { fresh = true; G.size(W, HL, scale * Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.25, Math.sqrt(G.pixels / (W * HL)))); }
   function lay() {
     const w = root.clientWidth, h = film.offsetHeight, l = cv.offsetHeight || h; W = w; H = h; HL = Math.max(h, l); phone = W <= 1080 && H > W; lane = phone ? W * .16 : Math.min(W * .062, H * .112);
-    y0 = trip.offsetTop; step = (trip.offsetHeight - 2 * H) / (N - 1); y1 = y0 + (N - 1) * step; for (const k in heads) delete heads[k]; was = {}; size(); first = true; fit(); read(); wake();
+    y0 = trip.offsetTop; step = (trip.offsetHeight - H) / (N - 1); y1 = y0 + (N - 1) * step; for (const k in heads) delete heads[k]; was = {}; size(); first = true; fit(); read(); wake();
   }
   const read = () => { P = clamp((scrollY - y0) / step, 0, N - 1); };
   addEventListener('scroll', () => { read(); touch(); }, { passive: true });
@@ -371,18 +388,19 @@
   cv.addEventListener('webglcontextrestored', () => { G = window.DAN.world(cv); if (!G) return; root.classList.remove('flat'); letters(); first = true; size(); wake(); });
 
   window.DAN.road = {
-    load(list, b_) { notes = list; len = list.length || 1; bar = b_ || bar; seek(); wake(); }, rate(r) { rate = r; touch(); },
+    load(list, b_, n = 4) { if (n !== LN || next_) next_ = { list, bar: b_, n }; else { notes = list; len = list.length || 1; bar = b_ || bar; seek(); } wake(); }, rate(r) { rate = r; touch(); },
     strike(l) {
       if (deck.song) { let near = .16, best = null; for (const v of deck.v) for (const e of between(v, v.t, v.t + near)) if (e[3] >> l & 1 && e.x !== v.run && e[0] / 1000 - v.t < near) { near = e[0] / 1000 - v.t; best = [e, v]; } if (best) best[0].x = best[1].run; hit(l, 1.15, false); return touch(); }
-      if (!notes.length) return; let best = -1, near = 150; for (let i = gi; i < gi + 40; i++) { const g = (time(i) - song) / Math.max(.3, cam.flow ? cam.flow.x : 1); if (g > near) break; if (notes[wrap(i)].l === l && notes[wrap(i)].x !== i) { near = g; best = i; } } if (best >= 0) notes[wrap(best)].x = best; hit(l, 1.15, false); touch(); },
+      if (l >= LN) return; if (!notes.length) return; let best = -1, near = 150; for (let i = gi; i < gi + 40; i++) { const g = (time(i) - song) / Math.max(.3, cam.flow ? cam.flow.x : 1); if (g > near) break; if (notes[wrap(i)].l === l && notes[wrap(i)].x !== i) { near = g; best = i; } } if (best >= 0) notes[wrap(best)].x = best; hit(l, 1.15, false); touch(); },
     visible: () => zone === 'trip' && !document.hidden,
   };
-  window.DAN.state = () => ({ b: NAME[b], zone, p, P, X, scale, go, song, kick, deck: { song: deck.song, show: deck.show, slip: deck.slip, t: deck.v[0]?.t }, raf: !!raf, plates: G ? G.plates : 0 });
+  window.DAN.state = () => ({ q: ql, LN, b: NAME[b], zone, p, P, X, scale, go, song, kick, deck: { song: deck.song, show: deck.show, slip: deck.slip, t: deck.v[0]?.t }, raf: !!raf, plates: G ? G.plates : 0 });
 
-  const LIST = ['D', 'F', 'J', 'K', 'DanOverlay', ...Object.values(SIGN), ...DISTROS];
+  const LIST = ['S', 'D', 'F', 'J', 'K', 'L', 'DanOverlay', ...Object.values(SIGN), ...DISTROS];
   const sheet = new Promise(r => { const f = $('#ff'); !f || f.dataset.ok ? r() : addEventListener('ff', r, { once: true }); });
-  const fonts = Promise.race([sheet.then(() => Promise.all(['800 expanded 80px Archivo', '700 20px Archivo'].map(f => document.fonts.load(f).catch(() => { })))), new Promise(r => setTimeout(r, 1800))]);
-  const letters = () => { if (G) { G.write(LIST, s => `800 expanded ${s}px Archivo, "Archivo wide fb", sans-serif`); wake(); } };
+  const fonts = Promise.race([sheet.then(() => Promise.all(['80px "Dan Cut"', '700 20px "Golos Text"'].map(f => document.fonts.load(f).catch(() => { })))), new Promise(r => setTimeout(r, 1800))]);
+  const letters = () => { if (G) { G.write(LIST, s => `${s}px "Dan Cut", "Arial Black", sans-serif`); wake(); } };
+  { let was_ = 0; try { was_ = +sessionStorage.getItem('q') || 0; } catch { /* private window */ } const few = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3; level(Math.max(was_, !fine ? few ? 2 : 1 : 0, G && G.slow ? 3 : 0)); }
   sized = [root.clientWidth, film.offsetHeight, cv.offsetHeight].join(); lay(); dress(); ticks(); letters();
   /* ---------- Getting ready ----------
      The first time a graphics card meets a shadow, a mask or a sheet of glass it has to build the program that draws it, and everything waits meanwhile: up
@@ -391,20 +409,20 @@
   const beat_ = () => new Promise(r => requestAnimationFrame(() => r())), boot = $('#boot'), bar_ = $('#boot-n');
   async function show_(el_, dy) { el_.style.setProperty('--wy', dy + 'px'); el_.classList.add('warm'); await beat_(); await beat_(); el_.classList.remove('warm'); el_.style.removeProperty('--wy'); }
   function parts() {
-    const out = [...BT.slice(1).map(n => [n, 0]), [obs, 0], [gw, 0], [ovl, 0]];
+    const out = [...BT.slice(1).map(n => [n, 0]), [obs, 0], [ovl, 0]];
     for (const s of $$('main > :not(.trip), .foot')) { const t = s.getBoundingClientRect().top + scrollY, h = s.offsetHeight; for (let q = 0; q < h; q += H * .92) out.push([s, scrollY - t - q]); }
     return out;
   }
   async function warm(list, until) { let i = 0; const n = list.length; while (i < n) { if (until && performance.now() > until) break; await show_(...list[i++]); if (until) bar_.style.setProperty('--n', Math.ceil(i / n * 5)); } return list.slice(i); }
   const KEEP = 'ready-4', known = (() => { try { return localStorage.getItem(KEEP) === '1'; } catch { return false; } })();
   (async () => {
-    let left = G && !document.hidden ? parts() : [];
+    let left = G && fine && !G.slow && ql < 2 && !document.hidden ? parts() : [];
     // The first visit waits for it, at most two seconds, while the letters arrive. The next ones do it later, at the title
     const first_ = left.length && !known && scrollY < H && !location.hash ? warm(left, performance.now() + 2000).then(l => { left = l; }) : null;
     await fonts; letters(); lay(); await first_; try { localStorage.setItem(KEEP, '1'); } catch { /* private window */ }
-    late = 0; seen = 0; root.classList.add('ready'); boot.classList.add('off'); setTimeout(() => boot.remove(), 700); if (location.hash) byName(location.hash);
+    gaps = []; skip = 90; root.classList.add('ready'); document.dispatchEvent(new Event('ready')); boot.classList.add('off'); setTimeout(() => boot.remove(), 700); if (location.hash) byName(location.hash);
     // What did not fit goes on while the visitor looks at the title; and then the skins, which come from further away
-    const calmly = async () => { while (left.length && scrollY < H * .3 && !document.hidden) { await show_(...left.shift()); await new Promise(r => setTimeout(r, 120)); } if (scrollY < H * .3) document.dispatchEvent(new Event('spare')); };
+    const calmly = async () => { while (left.length && scrollY < H * .3 && !document.hidden) { await show_(...left.shift()); await new Promise(r => setTimeout(r, 120)); } if (scrollY < H * .3 && fine && ql < 2) document.dispatchEvent(new Event('spare')); };
     setTimeout(calmly, 700);
   })();
   window.DAN.warm = el_ => { const t = el_.getBoundingClientRect().top; return show_(el_, -t + H * .1); };

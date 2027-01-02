@@ -274,7 +274,7 @@ window.DAN.player = (cv, on) => {
     }
     // How many notes have gone by, where the combo would be
     const g = flip ? c.createLinearGradient(0, H, 0, H - 90) : c.createLinearGradient(0, 0, 0, 90); g.addColorStop(0, '#05070c'); g.addColorStop(1, '#05070c00'); c.fillStyle = g; c.fillRect(x0, flip ? H - 90 : 0, w * keys, 90);
-    if (playing && next && t > start) { const k = calm.matches ? 0 : clamp(1 - (now - pop) / 120, 0, 1); c.save(); c.translate(W / 2, H * (flip ? .58 : .42)); c.scale(1 + .07 * k, 1 + .07 * k); c.font = `900 ${Math.min(58, w * .72)}px Archivo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#000b'; c.strokeText(next, 0, 0); c.fillStyle = '#ffffffe6'; c.fillText(next, 0, 0); c.restore(); }
+    if (playing && next && t > start) { const k = calm.matches ? 0 : clamp(1 - (now - pop) / 120, 0, 1); c.save(); c.translate(W / 2, H * (flip ? .58 : .42)); c.scale(1 + .07 * k, 1 + .07 * k); c.font = `${Math.min(58, w * .72)}px "Dan Cut", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#000b'; c.strokeText(next, 0, 0); c.fillStyle = '#ffffffe6'; c.fillText(next, 0, 0); c.restore(); }
   }
   function tint(hex, k) { const n = parseInt(hex.length === 4 ? hex.slice(1).replace(/./g, '$&$&') : hex.slice(1, 7), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${k})`; }
 

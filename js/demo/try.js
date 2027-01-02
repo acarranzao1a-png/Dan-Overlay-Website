@@ -25,7 +25,7 @@
   /* ---------- The engine ---------- */
   // 13 MB, only when the first map is dropped, and kept for the next visit
   async function engine(E) {
-    const url = `${E.zip}?v=${E.version}`, box = await caches?.open('isor-engine').catch(() => null), kept = await box?.match(url).catch(() => null);
+    const url = `engine/${E.zip}?v=${E.version}`, box = await caches?.open('isor-engine').catch(() => null), kept = await box?.match(url).catch(() => null);
     if (kept) return kept.arrayBuffer();
     const r = await fetch(url); if (!r.ok) throw new Error(url);
     const all = new Uint8Array(E.size), from = r.body.getReader(); let n = 0;
@@ -38,7 +38,7 @@
   function boot() {
     return ready ||= (async () => {
       say(STEPS[0], 1);
-      if (!window.ISOR_ENGINE) await script('isor-engine.js?v=24');
+      if (!window.ISOR_ENGINE) await script('engine/isor-engine.js?v=24');
       const E = window.ISOR_ENGINE, zip = await engine(E);
       worker = new Worker(URL.createObjectURL(new Blob([E.worker], { type: 'text/javascript' })));
       await new Promise((ok, no) => {
@@ -450,5 +450,11 @@
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); depth = 0; over(false); if (e.dataTransfer?.items.length) take(F.dropped(e.dataTransfer)); });
   addEventListener('resize', () => { if (cur) { paint(play.end ? play.time / play.end : 0); strain(); } });
+  // A map dropped on the first page waits in the browser's own store: read it, and leave the store empty
+  if (location.hash === '#dropped' && window.caches) take((async () => {
+    const c = await caches.open('hand-over'), list = [];
+    for (const q of await c.keys()) { const r = await c.match(q); list.push(F.real(new File([await r.blob()], decodeURIComponent(q.url.split('/').pop())))); }
+    await caches.delete('hand-over'); history.replaceState(null, '', location.pathname); return list;
+  })());
   tint(0);
 })();

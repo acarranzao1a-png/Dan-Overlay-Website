@@ -8,7 +8,7 @@ window.DAN.world = cv => {
   if (!gl) return null;
   // How many pixels it can afford. On integrated graphics the road is drawn a bit smaller and enlarged: nobody can tell, and it is a third less work
   const info = gl.getExtension('WEBGL_debug_renderer_info'), name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
-  const pixels = /swiftshader|llvmpipe|basic render|software/i.test(name) ? 4e5 : /intel|uhd|iris|vega|radeon\(tm\) graphics|mali|adreno|powervr|apple gpu/i.test(name) || !name ? 1.46e6 : 2.6e6;
+  const slow = /swiftshader|llvmpipe|basic render|software/i.test(name), pixels = slow ? 4e5 : /intel|uhd|iris|vega|radeon\(tm\) graphics|mali|adreno|powervr|apple gpu/i.test(name) || !name ? 1.46e6 : 2.6e6;
 
   const HEAD = `#version 300 es
     precision highp float; precision highp int;
@@ -257,14 +257,14 @@ window.DAN.world = cv => {
   /* ---------- Drawing ---------- */
   let W = 1, H = 1, S = 1;
   const api = {
-    gl, pixels, lie, stand, plate, as, ink, words, write,
+    gl, pixels, slow, lie, stand, plate, as, ink, words, write, steps: [19, 6], crowd: 1,
     size(w, h, s) { W = w; H = h; S = s; const cw = Math.round(w * s), ch = Math.round(h * s); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } },
     /* The plates of one view are added between begin and paint */
     begin() { n = at = 0; tag = 0; },
     hear(d) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, song); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 12, 32, gl.RED, gl.UNSIGNED_BYTE, d); gl.activeTexture(gl.TEXTURE0); },
     // e: everything about this view. x y w h in px of the page; the camera in the same px
     paint(e, first) {
-      const k = S, { p, q } = e, set = (g) => { gl.useProgram(g.p); gl.uniform2f(g.u.R, cv.width, cv.height); g.u.O && gl.uniform2f(g.u.O, W, H); g.u.P && gl.uniform4f(g.u.P, p[0] * k, p[1] * k, p[2] * k, p[3] * k); g.u.Q && gl.uniform4f(g.u.Q, q[0], q[1] * k, q[2], q[3]); g.u.Z && gl.uniform1f(g.u.Z, e.z); g.u.T && gl.uniform1f(g.u.T, e.t); g.u.A && gl.uniform3fv(g.u.A, e.a); g.u.B && gl.uniform3fv(g.u.B, e.b); g.u.N && gl.uniform3fv(g.u.N, e.n); g.u.WN && gl.uniform3fv(g.u.WN, e.w3); g.u.CY && gl.uniform3fv(g.u.CY, e.c3); g.u.SP && gl.uniform1i(g.u.SP, 1); g.u.Y && gl.uniform2i(g.u.Y, 19, 6); if (g.u.E) { gl.uniform3fv(g.u.E, e.ear.echo); gl.uniform2f(g.u.F, e.ear.since, e.ear.much); } g.u.U && gl.uniform4fv(g.u.U, e.ear.now); g.u.J && gl.uniform1f(g.u.J, e.ear.count % 1000); };
+      const k = S, { p, q } = e, set = (g) => { gl.useProgram(g.p); gl.uniform2f(g.u.R, cv.width, cv.height); g.u.O && gl.uniform2f(g.u.O, W, H); g.u.P && gl.uniform4f(g.u.P, p[0] * k, p[1] * k, p[2] * k, p[3] * k); g.u.Q && gl.uniform4f(g.u.Q, q[0], q[1] * k, q[2], q[3]); g.u.Z && gl.uniform1f(g.u.Z, e.z); g.u.T && gl.uniform1f(g.u.T, e.t); g.u.A && gl.uniform3fv(g.u.A, e.a); g.u.B && gl.uniform3fv(g.u.B, e.b); g.u.N && gl.uniform3fv(g.u.N, e.n); g.u.WN && gl.uniform3fv(g.u.WN, e.w3); g.u.CY && gl.uniform3fv(g.u.CY, e.c3); g.u.SP && gl.uniform1i(g.u.SP, 1); g.u.Y && gl.uniform2i(g.u.Y, api.steps[0], api.steps[1]); if (g.u.E) { gl.uniform3fv(g.u.E, e.ear.echo); gl.uniform2f(g.u.F, e.ear.since, e.ear.much); } g.u.U && gl.uniform4fv(g.u.U, e.ear.now); g.u.J && gl.uniform1f(g.u.J, e.ear.count % 1000); };
       const x = Math.round(e.x * k), y = Math.round(e.y * k), w = Math.round((e.x + e.w) * k) - x, h = Math.round((e.y + e.h) * k) - y;
       gl.viewport(0, 0, cv.width, cv.height);
       if (first && !w) return;
@@ -274,7 +274,7 @@ window.DAN.world = cv => {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (e.stars > .01) {
         set(stars); gl.uniform4f(stars.u.V, x, y, w, h); gl.uniform4fv(stars.u.L, e.land); gl.uniform4f(stars.u.G, e.glow[0] * k, e.glow[1] * k, k, e.stars);
-        const many = Math.min(960, Math.round(e.w * e.h / 1800)); gl.uniform1i(stars.u.X, many); gl.drawArrays(gl.POINTS, 0, many + FALL);
+        const many = Math.round(Math.min(960, e.w * e.h / 1800) * api.crowd); gl.uniform1i(stars.u.X, many); gl.drawArrays(gl.POINTS, 0, many + FALL);
       }
       if (e.land[3] > .01) {
         const C = Math.max(4, Math.round(e.cell * k)), cols = Math.ceil(w / C), rows = Math.ceil(h / C); set(ground);
